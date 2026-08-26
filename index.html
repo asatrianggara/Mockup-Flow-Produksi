@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalika — Permintaan Produksi, Produksi & Mutasi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [x-hide] { display: none !important; }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+    .no-print, .no-req { display: none !important; }
+    input, select { border: none !important; background: transparent !important; -webkit-appearance: none; appearance: none; }
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+<header class="bg-white border-b border-slate-200 no-print">
+  <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-slate-800 text-white grid place-items-center font-bold text-sm">K</div>
+      <div><div class="font-semibold leading-tight">Kalika</div>
+      <div class="text-xs text-slate-500 leading-tight">Sistem Manajemen Toko</div></div>
+    </div>
+    <div class="text-xs text-slate-500 text-right leading-tight">
+      <div class="font-medium text-slate-700">Gudang Pusat — Bandung</div><div id="today"></div>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto px-6">
+    <nav class="flex gap-1 -mb-px text-sm">
+      <button data-tab="1" class="tab px-4 py-2.5 border-b-2 font-medium">Permintaan Produksi</button>
+      <button data-tab="2" class="tab px-4 py-2.5 border-b-2 font-medium">Produksi</button>
+      <button data-tab="3" class="tab px-4 py-2.5 border-b-2 font-medium">Mutasi Antar Toko</button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-6">
+
+<!-- ============ TAB 1 ============ -->
+<section id="tab1" class="space-y-4">
+  <div class="flex items-end justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Permintaan Produksi</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Dibuat oleh cabang. Berstatus <b>Draft</b> selama masih bisa diedit, lalu dikirim ke tim produksi.</p>
+    </div>
+    <button onclick="openForm()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">+ Tambah Permintaan</button>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="grid sm:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang</label>
+        <select id="f1Cabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Divisi</label>
+        <select id="f1Divisi" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Periode</label>
+        <select id="f1Periode" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div class="flex items-end">
+        <button onclick="resetF1()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Reset</button>
+      </div>
+    </div>
+    <div id="f1Custom" class="grid sm:grid-cols-4 gap-3 mt-3" x-hide>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Dari Tanggal</label>
+        <input id="f1Dari" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Sampai Tanggal</label>
+        <input id="f1Sampai" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200">
+    <div><table class="w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+        <th class="text-left font-medium px-5 py-2.5 rounded-tl-xl">Kode</th>
+        <th class="text-left font-medium px-3 py-2.5">Tanggal</th>
+        <th class="text-left font-medium px-3 py-2.5">Cabang</th>
+        <th class="text-left font-medium px-3 py-2.5">Divisi</th>
+        <th class="text-right font-medium px-3 py-2.5">Jml Item</th>
+        <th class="text-right font-medium px-3 py-2.5">Total Qty</th>
+        <th class="text-center font-medium px-3 py-2.5">Status</th>
+        <th class="text-left font-medium px-3 py-2.5 w-56">Keterangan</th>
+        <th class="px-5 py-2.5 w-16 rounded-tr-xl"></th>
+      </tr></thead>
+      <tbody id="tbPermintaan" class="divide-y divide-slate-100"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============ TAB 2 ============ -->
+<section id="tab2" x-hide>
+  <!-- 2A: LIST SESI -->
+  <div id="sesiList" class="space-y-4">
+    <div class="flex items-end justify-between">
+      <div>
+        <h1 class="text-xl font-semibold">Produksi</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Sesi produksi harian — dibuat dari permintaan cabang, atau dicatat langsung tanpa permintaan.</p>
+      </div>
+      <button onclick="openSesiTambahan()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">+ Catat Produksi Tambahan</button>
+    </div>
+    <div id="alertBaru" x-hide></div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Periode Produksi</label>
+          <select id="f2Periode" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="resetF2()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Reset</button>
+        </div>
+      </div>
+      <div id="f2Custom" class="grid sm:grid-cols-4 gap-3 mt-3" x-hide>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Dari Tanggal</label>
+          <input id="f2Dari" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Sampai Tanggal</label>
+          <input id="f2Sampai" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+      </div>
+    </div>
+
+    <div id="sesiEmpty" x-hide></div>
+    <div id="sesiCard" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+          <th class="text-left font-medium px-5 py-2.5">Kode</th>
+          <th class="text-left font-medium px-3 py-2.5">Tgl Produksi</th>
+          <th class="text-left font-medium px-3 py-2.5">Sumber</th>
+          <th class="text-right font-medium px-3 py-2.5">Cabang<br>Peminta</th>
+          <th class="text-right font-medium px-3 py-2.5">Produk</th>
+          <th class="text-right font-medium px-3 py-2.5">Total Qty</th>
+          <th class="text-center font-medium px-3 py-2.5">Status</th>
+          <th class="px-5 py-2.5 w-28"></th>
+        </tr></thead>
+        <tbody id="tbSesi" class="divide-y divide-slate-100"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- 2B: DETAIL SESI -->
+  <div id="sesiDetail" class="space-y-4" x-hide>
+    <div class="flex items-end justify-between no-print">
+      <div>
+        <button onclick="backToSesi()" class="text-sm text-slate-500 hover:text-slate-800 mb-1">&larr; Kembali ke daftar sesi</button>
+        <h1 id="dTitle" class="text-xl font-semibold"></h1>
+        <p id="dSub" class="text-sm text-slate-500 mt-0.5"></p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5 no-print">
+      <div class="grid sm:grid-cols-4 gap-4 items-end">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Filter Divisi <span class="text-red-500">*</span></label>
+          <select id="dDivisi" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang Tujuan <span class="text-red-500">*</span></label>
+          <select id="dCabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="sm:col-span-2 flex items-end gap-2">
+          <button id="btnKirim" onclick="prosesKirim()" class="px-4 py-2 rounded-lg text-white text-sm font-medium whitespace-nowrap">Proses Kirim</button>
+          <button onclick="previewListProduksi()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-50 whitespace-nowrap">Cetak List Produksi</button>
+        </div>
+      </div>
+      <p id="kirimHint" class="text-xs text-slate-500 mt-3"></p>
+    </div>
+
+    <div id="printArea">
+      <div id="dBanner" class="bg-slate-800 text-white rounded-xl px-5 py-4 mb-4"></div>
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto"><table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs">
+            <tr>
+              <th rowspan="2" class="text-left font-medium px-5 py-2 align-bottom border-r border-slate-200">Nama Produk</th>
+              <th id="thCabang" class="text-center font-medium px-3 py-1.5 border-b border-r border-slate-200"></th>
+              <th rowspan="2" class="text-right font-medium px-3 py-2 align-bottom border-r border-slate-200 w-24">Total<br>Permintaan</th>
+              <th rowspan="2" class="text-center font-medium px-3 py-2 align-bottom border-r border-slate-200 w-32">Hasil Produksi</th>
+              <th rowspan="2" class="text-right font-medium px-3 py-2 align-bottom border-r border-slate-200 w-20">Selisih</th>
+              <th rowspan="2" class="text-left font-medium px-5 py-2 align-bottom w-44">Keterangan</th>
+            </tr>
+            <tr id="thCabangSub"></tr>
+          </thead>
+          <tbody id="tbProduksi" class="divide-y divide-slate-100"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TAB 3 ============ -->
+<section id="tab3" class="space-y-4" x-hide>
+  <div>
+    <h1 class="text-xl font-semibold">Mutasi Antar Toko</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Nota pengiriman barang. Satu nota diterbitkan per divisi produksi ke satu cabang tujuan.</p>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="grid sm:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Periode Kirim</label>
+        <select id="f3Periode" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang Tujuan</label>
+        <select id="f3Cabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div class="flex items-end">
+        <button onclick="resetF3()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Reset</button>
+      </div>
+    </div>
+    <div id="f3Custom" class="grid sm:grid-cols-4 gap-3 mt-3" x-hide>
+      <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Dari Tanggal</label>
+        <input id="f3Dari" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+      <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Sampai Tanggal</label>
+        <input id="f3Sampai" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+    </div>
+  </div>
+
+  <div id="mutasiEmpty" x-hide></div>
+  <div id="mutasiCard" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto"><table class="w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+        <th class="text-left font-medium px-5 py-2.5">Kode</th>
+        <th class="text-left font-medium px-3 py-2.5">Tgl Kirim</th>
+        <th class="text-left font-medium px-3 py-2.5">Asal &rarr; Tujuan</th>
+        <th class="text-left font-medium px-3 py-2.5">Divisi</th>
+        <th class="text-right font-medium px-3 py-2.5">Jml Item</th>
+        <th class="text-center font-medium px-3 py-2.5">Status</th>
+        <th class="px-5 py-2.5 w-28"></th>
+      </tr></thead>
+      <tbody id="tbMutasi" class="divide-y divide-slate-100"></tbody>
+    </table></div>
+  </div>
+</section>
+
+</main>
+
+<div id="modal" class="fixed inset-0 bg-slate-900/50 z-50 overflow-y-auto p-4 sm:p-8" x-hide>
+  <div id="modalBox" class="max-w-3xl mx-auto bg-white rounded-xl shadow-xl"></div>
+</div>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-[60] transition-opacity duration-300 opacity-0 pointer-events-none"></div>
+
+<script>
+// ================= MASTER =================
+const CABANG = [
+  { nama: "Kalika Dago", kode: "DAG" },
+  { nama: "Kalika Riau", kode: "RIA" },
+  { nama: "Kalika Setiabudi", kode: "STB" },
+  { nama: "Kalika Buah Batu", kode: "BBT" },
+];
+const DIVISI = ["Divisi Bakery", "Divisi Cake & Pastry", "Divisi Roti Manis"];
+const PRODUK = [
+  { nama: "Choco Mousse Cake",  divisi: "Divisi Cake & Pastry", min: 5,  maks: 20, stok: 6,  harga: 185000 },
+  { nama: "Red Velvet Slice",   divisi: "Divisi Cake & Pastry", min: 10, maks: 35, stok: 12, harga: 35000 },
+  { nama: "Tiramisu Cup",       divisi: "Divisi Cake & Pastry", min: 6,  maks: 24, stok: 8,  harga: 28000 },
+  { nama: "Cheese Cake Slice",  divisi: "Divisi Cake & Pastry", min: 10, maks: 40, stok: 14, harga: 32000 },
+  { nama: "Brownies Panggang",  divisi: "Divisi Bakery", min: 8,  maks: 30, stok: 9,  harga: 95000 },
+  { nama: "Roti Tawar Gandum",  divisi: "Divisi Bakery", min: 12, maks: 40, stok: 15, harga: 22000 },
+  { nama: "Baguette Klasik",    divisi: "Divisi Bakery", min: 6,  maks: 22, stok: 7,  harga: 26000 },
+  { nama: "Croissant Butter",   divisi: "Divisi Bakery", min: 10, maks: 30, stok: 11, harga: 18000 },
+  { nama: "Roti Sobek Cokelat", divisi: "Divisi Roti Manis", min: 12, maks: 45, stok: 16, harga: 24000 },
+  { nama: "Donat Gula Halus",   divisi: "Divisi Roti Manis", min: 20, maks: 60, stok: 24, harga: 8000 },
+  { nama: "Pisang Bolen Keju",  divisi: "Divisi Roti Manis", min: 15, maks: 45, stok: 18, harga: 12000 },
+];
+
+const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const today = D(0), kemarin = D(-1);
+
+let ppSeq = 0, prSeq = 0, mtSeq = 0;
+const kPP = () => "PP-" + String(++ppSeq).padStart(4, "0");
+const kPR = () => "PRD-" + String(++prSeq).padStart(4, "0");
+const kMT = () => "MTS-" + String(++mtSeq).padStart(4, "0");
+
+// permintaan: items:{produk,qty,diterima?,salurKe?,selesai?}
+let permintaan = [
+  { kode: kPP(), tgl: kemarin, cabang: "Kalika Dago", divisi: "Divisi Cake & Pastry", status: "Proses", sesi: null,
+    items: [{ produk: "Choco Mousse Cake", qty: 15 }, { produk: "Red Velvet Slice", qty: 25 }, { produk: "Tiramisu Cup", qty: 18 }] },
+  { kode: kPP(), tgl: kemarin, cabang: "Kalika Riau", divisi: "Divisi Cake & Pastry", status: "Proses", sesi: null,
+    items: [{ produk: "Choco Mousse Cake", qty: 12 }, { produk: "Tiramisu Cup", qty: 18 }] },
+  { kode: kPP(), tgl: kemarin, cabang: "Kalika Setiabudi", divisi: "Divisi Cake & Pastry", status: "Proses", sesi: null,
+    items: [{ produk: "Choco Mousse Cake", qty: 10 }, { produk: "Cheese Cake Slice", qty: 30 }] },
+  { kode: kPP(), tgl: kemarin, cabang: "Kalika Dago", divisi: "Divisi Bakery", status: "Proses", sesi: null,
+    items: [{ produk: "Brownies Panggang", qty: 22 }, { produk: "Croissant Butter", qty: 20 }] },
+  { kode: kPP(), tgl: kemarin, cabang: "Kalika Buah Batu", divisi: "Divisi Bakery", status: "Proses", sesi: null,
+    items: [{ produk: "Baguette Klasik", qty: 16 }] },
+  { kode: kPP(), tgl: today, cabang: "Kalika Riau", divisi: "Divisi Roti Manis", status: "Draft", sesi: null,
+    items: [{ produk: "Donat Gula Halus", qty: 40 }, { produk: "Pisang Bolen Keju", qty: 30 }] },
+];
+
+// sesi: {kode,tglProduksi,ambilSampai,status,pp:[kode],hasil:{},kirim:{divisi:{cabang,nota}}}
+let sesi = [];
+let mutasi = [];
+let curSesi = null;
+
+// ================= UTIL =================
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const rp = n => "Rp " + n.toLocaleString("id-ID");
+const prodOf = n => PRODUK.find(p => p.nama === n);
+const tglID = s => new Date(s + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+const tglS = s => new Date(s + "T00:00:00").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const slug = s => s.replace(/[^a-zA-Z0-9]/g, "");
+const BADGE = {
+  Draft: "bg-slate-200 text-slate-600", Proses: "bg-amber-100 text-amber-700",
+  Dikerjakan: "bg-blue-100 text-blue-700", Selesai: "bg-emerald-100 text-emerald-700",
+  Berjalan: "bg-blue-100 text-blue-700", Dikirim: "bg-blue-100 text-blue-700", Diterima: "bg-emerald-100 text-emerald-700",
+};
+const badge = s => `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${BADGE[s]}">${s}</span>`;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 2800); }
+function openModal(h) { $("#modalBox").innerHTML = h; $("#modal").removeAttribute("x-hide"); }
+function closeModal() { $("#modal").setAttribute("x-hide", ""); }
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+// ---------- FILTER PERIODE ----------
+const PERIODE = [["all","Semua Tanggal"],["today","Hari Ini"],["7","7 Hari Terakhir"],["30","30 Hari Terakhir"],["custom","Rentang Kustom…"]];
+function isiPeriode(id) { $("#" + id).innerHTML = PERIODE.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); }
+function rentang(selId, dariId, sampaiId) {
+  const v = $("#" + selId).value;
+  if (v === "all") return null;
+  if (v === "today") return [today, today];
+  if (v === "7") return [D(-6), today];
+  if (v === "30") return [D(-29), today];
+  return [$("#" + dariId).value || "0000-01-01", $("#" + sampaiId).value || "9999-12-31"];
+}
+function inRange(tgl, r) { return !r || (tgl >= r[0] && tgl <= r[1]); }
+function togglePeriode(selId, boxId, cb) {
+  const custom = $("#" + selId).value === "custom";
+  $("#" + boxId).toggleAttribute("x-hide", !custom);
+  cb();
+}
+
+function setTab(n) {
+  [1, 2, 3].forEach(i => $("#tab" + i).toggleAttribute("x-hide", i != n));
+  $$(".tab").forEach(b => {
+    const on = b.dataset.tab == n;
+    b.className = "tab px-4 py-2.5 border-b-2 font-medium " + (on ? "border-slate-800 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700");
+  });
+  if (n == 1) renderPermintaan();
+  if (n == 2) { backToSesi(); }
+  if (n == 3) renderMutasi();
+}
+$$(".tab").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+// ================= TAB 1 =================
+function initF1() {
+  $("#f1Cabang").innerHTML = `<option value="">Semua Cabang</option>` + CABANG.map(c => `<option>${c.nama}</option>`).join("");
+  $("#f1Divisi").innerHTML = `<option value="">Semua Divisi</option>` + DIVISI.map(d => `<option>${d}</option>`).join("");
+  isiPeriode("f1Periode");
+  $("#f1Cabang").onchange = renderPermintaan;
+  $("#f1Divisi").onchange = renderPermintaan;
+  $("#f1Periode").onchange = () => togglePeriode("f1Periode", "f1Custom", renderPermintaan);
+  $("#f1Dari").onchange = renderPermintaan;
+  $("#f1Sampai").onchange = renderPermintaan;
+}
+function resetF1() {
+  $("#f1Cabang").value = ""; $("#f1Divisi").value = ""; $("#f1Periode").value = "all";
+  $("#f1Dari").value = ""; $("#f1Sampai").value = "";
+  $("#f1Custom").setAttribute("x-hide", ""); renderPermintaan();
+}
+
+const KET = {
+  Draft: () => `<span class="text-slate-500">Masih bisa diedit &middot; belum dikirim ke tim produksi</span>`,
+  Proses: () => `<span class="text-amber-700">Menunggu diambil ke sesi produksi</span>`,
+  Dikerjakan: p => `<span class="text-blue-700">Sedang dikerjakan pada<br>sesi <b>${p.sesi}</b></span>`,
+  Selesai: p => `<span class="text-emerald-700">Selesai pada sesi <b>${p.sesi}</b></span>`,
+};
+
+function renderPermintaan() {
+  const cb = $("#f1Cabang") ? $("#f1Cabang").value : "";
+  const dv = $("#f1Divisi") ? $("#f1Divisi").value : "";
+  const r  = $("#f1Periode") ? rentang("f1Periode", "f1Dari", "f1Sampai") : null;
+  const list = permintaan.map((p, i) => ({ p, i }))
+    .filter(({ p }) => (!cb || p.cabang === cb) && (!dv || p.divisi === dv) && inRange(p.tgl, r));
+
+  if (!list.length) {
+    $("#tbPermintaan").innerHTML = `<tr><td colspan="9" class="px-5 py-12 text-center">
+      <p class="text-sm text-slate-500">Tidak ada permintaan yang cocok dengan filter.</p></td></tr>`;
+    return;
+  }
+
+  $("#tbPermintaan").innerHTML = list.map(({ p, i }) => {
+    const qty = p.items.reduce((a, b) => a + b.qty, 0);
+    let menu = `<button onclick="detailPermintaan(${i})" class="w-full text-left px-3.5 py-2 text-sm hover:bg-slate-50">Lihat Detail</button>`;
+    if (p.status === "Draft") menu += `
+      <div class="h-px bg-slate-100 my-1"></div>
+      <button onclick="editPermintaan(${i})" class="w-full text-left px-3.5 py-2 text-sm hover:bg-slate-50">Edit Permintaan</button>
+      <button onclick="kirimKeProduksi(${i})" class="w-full text-left px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">Kirim ke Tim Produksi</button>`;
+    const aksi = `<div class="relative inline-block text-left">
+      <button onclick="toggleMenu(event,${i})" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 leading-none text-lg">&#8942;</button>
+      <div id="menu-${i}" class="dd hidden absolute right-0 top-9 z-30 w-56 bg-white border border-slate-200 rounded-lg shadow-lg py-1">${menu}</div>
+    </div>`;
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-5 py-3 font-medium align-top">${p.kode}</td>
+      <td class="px-3 py-3 text-slate-600 align-top">${tglS(p.tgl)}</td>
+      <td class="px-3 py-3 align-top">${p.cabang}</td>
+      <td class="px-3 py-3 text-slate-600 align-top">${p.divisi}</td>
+      <td class="px-3 py-3 text-right align-top">${p.items.length}</td>
+      <td class="px-3 py-3 text-right font-medium align-top">${qty}</td>
+      <td class="px-3 py-3 text-center align-top">${badge(p.status)}</td>
+      <td class="px-3 py-3 text-xs align-top leading-relaxed">${KET[p.status](p)}</td>
+      <td class="px-5 py-3 text-right align-top">${aksi}</td></tr>`;
+  }).join("");
+}
+
+function toggleMenu(e, i) {
+  e.stopPropagation();
+  const el = document.getElementById("menu-" + i), open = !el.classList.contains("hidden");
+  $$(".dd").forEach(d => d.classList.add("hidden"));
+  if (!open) el.classList.remove("hidden");
+}
+document.addEventListener("click", () => $$(".dd").forEach(d => d.classList.add("hidden")));
+
+function kirimKeProduksi(i) {
+  permintaan[i].status = "Proses";
+  renderPermintaan(); if ($("#alertBaru")) renderAlert();
+  toast(`${permintaan[i].kode} dikirim ke tim produksi — status Proses.`);
+}
+
+function detailPermintaan(i) {
+  const p = permintaan[i];
+  const selesai = p.status === "Selesai";
+  const qty = p.items.reduce((a, b) => a + b.qty, 0);
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div><h2 class="font-semibold">${p.kode} — ${p.cabang}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">${p.divisi} &middot; ${tglID(p.tgl)}</p></div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4">
+      <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
+        <div><div class="text-xs text-slate-500">Status</div><div class="mt-1">${badge(p.status)}</div></div>
+        <div><div class="text-xs text-slate-500">Sesi Produksi</div><div class="font-semibold mt-1">${p.sesi || "—"}</div></div>
+        <div><div class="text-xs text-slate-500">Jumlah Item</div><div class="font-semibold mt-1">${p.items.length} item</div></div>
+        <div><div class="text-xs text-slate-500">Total Qty</div><div class="font-semibold mt-1">${qty} pcs</div></div>
+      </div>
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+            <th class="text-left font-medium px-4 py-2">Produk</th>
+            <th class="text-right font-medium px-3 py-2 w-20">Diminta</th>
+            ${selesai ? `<th class="text-right font-medium px-3 py-2 w-20">Diterima</th>
+            <th class="text-left font-medium px-4 py-2">Keterangan</th>` : ""}
+          </tr></thead>
+          <tbody class="divide-y divide-slate-100">
+          ${p.items.map(it => {
+            const ket = it.salurKe
+              ? `<span class="text-amber-700">Hasil produksi disalurkan ke <b>${it.salurKe}</b></span>`
+              : `<span class="text-emerald-700">Diterima &middot; nota ${it.nota || "-"}</span>`;
+            return `<tr>
+              <td class="px-4 py-2.5 font-medium">${it.produk}</td>
+              <td class="px-3 py-2.5 text-right">${it.qty}</td>
+              ${selesai ? `<td class="px-3 py-2.5 text-right font-medium ${it.diterima ? "" : "text-slate-400"}">${it.diterima ?? 0}</td>
+              <td class="px-4 py-2.5 text-xs">${ket}</td>` : ""}</tr>`;
+          }).join("")}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">${KETNOTE[p.status]}</p>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
+    </div>`);
+}
+
+const KETNOTE = {
+  Draft: "Permintaan masih berstatus Draft dan dapat diedit. Kirim ke tim produksi bila sudah final.",
+  Proses: "Permintaan sudah terkunci dan menunggu diambil ke dalam sesi produksi.",
+  Dikerjakan: "Permintaan sedang dikerjakan tim produksi pada sesi yang tercantum di atas.",
+  Selesai: "Hasil produksi disalurkan ke satu cabang tujuan yang ditentukan tim produksi. Bila permintaan Anda belum terpenuhi, silakan ajukan kembali pada sesi berikutnya.",
+};
+
+let editIdx = null;
+function editPermintaan(i) { editIdx = i; openForm(); }
+function openForm() {
+  const ed = editIdx !== null ? permintaan[editIdx] : null;
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <h2 class="font-semibold">${ed ? "Edit Permintaan " + ed.kode : "Tambah Permintaan Produksi"}</h2>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang / Counter</label>
+          <select id="mCabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">${CABANG.map(c => `<option ${ed && ed.cabang === c.nama ? "selected" : ""}>${c.nama}</option>`).join("")}</select></div>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Divisi Produksi</label>
+          <select id="mDivisi" onchange="onDivisiChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">${DIVISI.map(d => `<option ${ed && ed.divisi === d ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <p id="mHint" class="text-xs text-slate-500 flex-1"></p>
+        <div class="relative shrink-0 w-56">
+          <input id="mSearch" type="text" placeholder="Cari nama produk…" oninput="formPage=1;renderFormProduk()"
+            class="w-full border border-slate-300 rounded-lg pl-8 pr-3 py-2 text-sm bg-white">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" class="w-4 h-4 absolute left-2.5 top-2.5">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+            <th class="text-left font-medium px-4 py-2">Produk</th>
+            <th class="text-right font-medium px-2 py-2">Stok</th>
+            <th class="text-right font-medium px-2 py-2">Min</th>
+            <th class="text-right font-medium px-2 py-2">Maks</th>
+            <th class="text-center font-medium px-3 py-2 w-24">Qty</th>
+            <th class="text-left font-medium px-3 py-2 w-28">Rumus</th>
+          </tr></thead>
+          <tbody id="mBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+        <div id="mPager" class="border-t border-slate-200 bg-slate-50 px-3 py-2"></div>
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex items-center justify-between">
+      <div class="text-sm text-slate-600">Total <b id="mItem">0</b> item &middot; <b id="mQty">0</b> pcs</div>
+      <div class="flex gap-2">
+        <button onclick="editIdx=null;closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+        <button onclick="simpanPermintaan()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">${ed ? "Simpan Perubahan" : "Simpan sebagai Draft"}</button>
+      </div>
+    </div>`);
+  formPage = 1; resetFormQty(); renderFormProduk();
+}
+
+const PER_PAGE = 5;
+let formPage = 1, formQty = {};
+
+function resetFormQty() {
+  formQty = {};
+  const ed = editIdx !== null ? permintaan[editIdx] : null;
+  const d = $("#mDivisi").value;
+  PRODUK.filter(p => p.divisi === d).forEach(p => {
+    const f = ed && ed.divisi === d ? ed.items.find(x => x.produk === p.nama) : null;
+    formQty[p.nama] = f ? f.qty : (ed && ed.divisi === d ? 0 : p.maks - p.min);
+  });
+}
+
+function onDivisiChange() { formPage = 1; $("#mSearch").value = ""; resetFormQty(); renderFormProduk(); }
+
+function renderFormProduk() {
+  const d = $("#mDivisi").value;
+  const q = ($("#mSearch") ? $("#mSearch").value : "").trim().toLowerCase();
+  const all = PRODUK.filter(p => p.divisi === d);
+  const list = q ? all.filter(p => p.nama.toLowerCase().includes(q)) : all;
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  if (formPage > pages) formPage = pages;
+  const shown = list.slice((formPage - 1) * PER_PAGE, formPage * PER_PAGE);
+
+  $("#mHint").innerHTML = q
+    ? `Menampilkan <b>${list.length}</b> dari ${all.length} produk di ${d}.`
+    : `Menampilkan <b>${all.length} produk</b> yang dikerjakan oleh ${d}. Qty terisi otomatis dan bisa diubah.`;
+
+  $("#mBody").innerHTML = shown.length ? shown.map(p => `<tr class="hover:bg-slate-50">
+      <td class="px-4 py-2.5 font-medium">${p.nama}</td>
+      <td class="px-2 py-2.5 text-right ${p.stok <= p.min ? "text-red-600 font-medium" : "text-slate-500"}">${p.stok}</td>
+      <td class="px-2 py-2.5 text-right text-slate-400">${p.min}</td>
+      <td class="px-2 py-2.5 text-right text-slate-400">${p.maks}</td>
+      <td class="px-3 py-2.5"><input type="number" min="0" value="${formQty[p.nama] ?? 0}" data-nama="${p.nama}"
+        class="fq w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right"></td>
+      <td class="px-3 py-2.5 text-[11px] text-slate-400 font-mono">${p.maks}&minus;${p.min}=${p.maks - p.min}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-400">Produk tidak ditemukan.</td></tr>`;
+
+  $$(".fq").forEach(i => i.oninput = () => { formQty[i.dataset.nama] = +i.value || 0; sumForm(); });
+
+  const pg = $("#mPager");
+  if (pages <= 1) {
+    pg.innerHTML = `<div class="text-xs text-slate-400">${list.length} produk</div>`;
+  } else {
+    let btns = "";
+    for (let n = 1; n <= pages; n++) btns += `<button onclick="formPage=${n};renderFormProduk()"
+      class="w-7 h-7 rounded-md text-xs font-medium ${n === formPage ? "bg-slate-800 text-white" : "bg-white border border-slate-300 text-slate-600 hover:bg-slate-100"}">${n}</button>`;
+    pg.innerHTML = `<div class="flex items-center justify-between">
+      <div class="text-xs text-slate-500">Halaman ${formPage} dari ${pages} &middot; ${list.length} produk</div>
+      <div class="flex items-center gap-1">
+        <button onclick="if(formPage>1){formPage--;renderFormProduk()}" class="px-2 h-7 rounded-md text-xs border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 ${formPage === 1 ? "opacity-40 pointer-events-none" : ""}">‹</button>
+        ${btns}
+        <button onclick="if(formPage<${pages}){formPage++;renderFormProduk()}" class="px-2 h-7 rounded-md text-xs border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 ${formPage === pages ? "opacity-40 pointer-events-none" : ""}">›</button>
+      </div></div>`;
+  }
+  sumForm();
+}
+
+function sumForm() {
+  let n = 0, t = 0;
+  Object.values(formQty).forEach(v => { if (v > 0) { n++; t += v; } });
+  $("#mItem").textContent = n; $("#mQty").textContent = t;
+}
+
+function simpanPermintaan() {
+  const items = Object.keys(formQty).filter(k => formQty[k] > 0).map(k => ({ produk: k, qty: formQty[k] }));
+  if (!items.length) return toast("Isi minimal satu Qty terlebih dahulu.");
+  if (editIdx !== null) {
+    const p = permintaan[editIdx];
+    p.cabang = $("#mCabang").value; p.divisi = $("#mDivisi").value; p.items = items;
+    toast(`${p.kode} diperbarui.`); editIdx = null;
+  } else {
+    permintaan.unshift({ kode: kPP(), tgl: today, cabang: $("#mCabang").value, divisi: $("#mDivisi").value, status: "Draft", sesi: null, items });
+    toast(`Permintaan tersimpan sebagai Draft — masih bisa diedit.`);
+  }
+  closeModal(); renderPermintaan();
+}
+
+// ================= TAB 2 : LIST SESI =================
+function backToSesi() {
+  curSesi = null;
+  $("#sesiDetail").setAttribute("x-hide", "");
+  $("#sesiList").removeAttribute("x-hide");
+  renderSesi();
+}
+
+function initF2() {
+  isiPeriode("f2Periode");
+  $("#f2Periode").onchange = () => togglePeriode("f2Periode", "f2Custom", renderSesi);
+  $("#f2Dari").onchange = renderSesi; $("#f2Sampai").onchange = renderSesi;
+}
+function resetF2() {
+  $("#f2Periode").value = "all"; $("#f2Dari").value = ""; $("#f2Sampai").value = "";
+  $("#f2Custom").setAttribute("x-hide", ""); renderSesi();
+}
+function initF3() {
+  isiPeriode("f3Periode");
+  $("#f3Cabang").innerHTML = `<option value="">Semua Cabang</option>` + CABANG.map(c => `<option>${c.nama}</option>`).join("");
+  $("#f3Periode").onchange = () => togglePeriode("f3Periode", "f3Custom", renderMutasi);
+  $("#f3Cabang").onchange = renderMutasi;
+  $("#f3Dari").onchange = renderMutasi; $("#f3Sampai").onchange = renderMutasi;
+}
+function resetF3() {
+  $("#f3Periode").value = "all"; $("#f3Cabang").value = ""; $("#f3Dari").value = ""; $("#f3Sampai").value = "";
+  $("#f3Custom").setAttribute("x-hide", ""); renderMutasi();
+}
+
+function renderAlert() {
+  const menunggu = permintaan.filter(p => p.status === "Proses");
+  const box = $("#alertBaru");
+  if (!menunggu.length) { box.setAttribute("x-hide", ""); return; }
+  box.removeAttribute("x-hide");
+  const cab = new Set(menunggu.map(p => p.cabang)).size;
+  const div = new Set(menunggu.map(p => p.divisi)).size;
+  const qty = menunggu.reduce((a, p) => a + p.items.reduce((x, y) => x + y.qty, 0), 0);
+  box.innerHTML = `<div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 flex items-center gap-4">
+    <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 grid place-items-center shrink-0 font-semibold text-sm">${menunggu.length}</div>
+    <div class="flex-1 min-w-0">
+      <div class="text-sm font-semibold text-amber-900">Ada permintaan produksi baru yang menunggu</div>
+      <div class="text-xs text-amber-800/80 mt-0.5">${cab} cabang &middot; ${div} divisi &middot; ${qty} pcs. Buat sesi produksi untuk mulai mengerjakan.</div>
+    </div>
+    <button onclick="openSesiPermintaan()" class="shrink-0 px-3.5 py-2 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700">Buat Sesi Produksi</button>
+  </div>`;
+}
+
+function renderSesi() {
+  renderAlert();
+  const r = $("#f2Periode") ? rentang("f2Periode", "f2Dari", "f2Sampai") : null;
+  const view = sesi.map((s, i) => ({ s, i })).filter(({ s }) => inRange(s.tglProduksi, r));
+  const card = $("#sesiCard"), empty = $("#sesiEmpty");
+  if (!view.length) {
+    card.setAttribute("x-hide", ""); empty.removeAttribute("x-hide");
+    const menunggu = permintaan.filter(p => p.status === "Proses").length;
+    const adaFilter = sesi.length > 0;
+    empty.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 px-6 py-14 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 grid place-items-center mx-auto mb-4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" class="w-7 h-7">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2.5v3M16 2.5v3"/>
+          <path d="M8 14h4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="font-semibold text-slate-800">${adaFilter ? "Tidak ada sesi pada periode ini" : "Belum ada sesi produksi"}</h3>
+      <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+        Sesi produksi menampung permintaan dari seluruh cabang untuk dikerjakan pada satu hari.
+        ${menunggu ? `Saat ini ada <b class="text-slate-700">${menunggu} permintaan</b> yang menunggu diproses.` : "Belum ada permintaan berstatus Proses yang menunggu."}
+      </p>
+      <div class="mt-5 flex items-center justify-center gap-2">
+        ${menunggu ? `<button onclick="openSesiPermintaan()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium">Buat Sesi dari Permintaan</button>` : ""}
+        <button onclick="openSesiTambahan()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50">Catat Produksi Tambahan</button>
+      </div>
+    </div>`;
+    return;
+  }
+  card.removeAttribute("x-hide"); empty.setAttribute("x-hide", "");
+  $("#tbSesi").innerHTML = view.map(({ s, i }) => {
+    const tambahan = s.jenis === "Tambahan";
+    const pp = permintaan.filter(p => s.pp.includes(p.kode));
+    const manK = Object.keys(s.manual || {});
+    const cab = tambahan ? "&ndash;" : new Set(pp.map(p => p.cabang)).size;
+    const prod = tambahan ? manK.length : new Set(pp.flatMap(p => p.items.map(x => x.produk))).size;
+    const qty = tambahan ? manK.reduce((a, n) => a + s.manual[n], 0) : pp.reduce((a, p) => a + p.items.reduce((x, y) => x + y.qty, 0), 0);
+    const sumber = tambahan
+      ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-medium">Tambahan</span>
+         <div class="text-slate-500 mt-1">Dicatat langsung tim produksi &middot; tanpa permintaan cabang</div>
+         <div class="text-slate-400">${s.divisiManual || "-"} &middot; ${prod} produk &middot; ${qty} pcs</div>`
+      : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-medium">Permintaan</span>
+         <div class="text-slate-500 mt-1">${s.pp.length} permintaan cabang diterima</div>`;
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-5 py-3 font-medium align-top">${s.kode}</td>
+      <td class="px-3 py-3 text-slate-600 align-top">${tglS(s.tglProduksi)}</td>
+      <td class="px-3 py-3 text-xs align-top">${sumber}</td>
+      <td class="px-3 py-3 text-right align-top">${cab}</td>
+      <td class="px-3 py-3 text-right align-top">${prod}</td>
+      <td class="px-3 py-3 text-right font-medium align-top">${qty}</td>
+      <td class="px-3 py-3 text-center align-top">${badge(s.status)}</td>
+      <td class="px-5 py-3 text-right align-top">
+        <button onclick="openSesi(${i})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium hover:bg-slate-50">Detail</button>
+      </td></tr>`;
+  }).join("");
+}
+
+function calonPermintaan() { return permintaan.filter(p => p.status === "Proses"); }
+
+let manTmp = {};
+
+// ---------- A · SESI DARI PERMINTAAN ----------
+function openSesiPermintaan() {
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h2 class="font-semibold">Buat Sesi Produksi dari Permintaan</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Menarik seluruh permintaan cabang yang berstatus Proses.</p>
+      </div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <div class="sm:w-64">
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Produksi</label>
+        <input id="sTgl" type="date" value="${today}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+      </div>
+      <div id="sPreview" class="border border-slate-200 rounded-lg bg-slate-50 p-4"></div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+      <button id="btnTerima" onclick="buatSesiPermintaan()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">Terima Permintaan</button>
+    </div>`);
+  previewSesi();
+}
+
+function previewSesi() {
+  const list = calonPermintaan(), btn = $("#btnTerima");
+  if (!list.length) {
+    $("#sPreview").innerHTML = `<p class="text-sm text-slate-500">Tidak ada permintaan berstatus <b>Proses</b> yang menunggu.</p>`;
+    btn.disabled = true; btn.className = "px-4 py-2 rounded-lg bg-slate-300 text-white text-sm font-medium cursor-not-allowed";
+    return;
+  }
+  btn.disabled = false; btn.className = "px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700";
+  const cab = new Set(list.map(p => p.cabang)), div = new Set(list.map(p => p.divisi));
+  const prod = new Set(list.flatMap(p => p.items.map(x => x.produk)));
+  const qty = list.reduce((a, p) => a + p.items.reduce((x, y) => x + y.qty, 0), 0);
+  $("#sPreview").innerHTML = `
+    <div class="text-sm font-medium mb-2">Ditemukan ${list.length} permintaan</div>
+    <div class="flex flex-wrap gap-x-8 gap-y-1 text-sm text-slate-600 mb-3">
+      <div>${cab.size} cabang</div><div>${div.size} divisi</div><div>${prod.size} produk</div>
+      <div class="font-medium text-slate-800">${qty} pcs</div>
+    </div>
+    <div class="flex flex-wrap gap-1.5">${list.map(p => `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px]">${p.kode} &middot; ${p.cabang}</span>`).join("")}</div>`;
+}
+
+function buatSesiPermintaan() {
+  const list = calonPermintaan();
+  if (!list.length) return;
+  const s = { kode: kPR(), jenis: "Permintaan", tglProduksi: $("#sTgl").value, status: "Berjalan",
+              pp: list.map(p => p.kode), hasil: {}, manual: {}, kirim: {} };
+  sesi.unshift(s);
+  list.forEach(p => { p.status = "Dikerjakan"; p.sesi = s.kode; });
+  closeModal(); renderSesi(); renderPermintaan();
+  toast(`${s.kode} dibuat — ${list.length} permintaan diterima.`);
+}
+
+// ---------- B · SESI PRODUKSI TAMBAHAN ----------
+function openSesiTambahan() {
+  manTmp = {};
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h2 class="font-semibold">Catat Produksi Tambahan</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Untuk produk yang diproduksi tanpa permintaan dari cabang — misalnya terlewat dibuatkan permintaan.</p>
+      </div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Produksi</label>
+          <input id="sTgl" type="date" value="${today}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Divisi Produksi</label>
+          <select id="sManDiv" onchange="renderManual()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">— Pilih Divisi —</option>${DIVISI.map(d => `<option>${d}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div id="sManBody"></div>
+      <div id="sManSum"></div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+      <button id="btnTambahan" onclick="buatSesiTambahan()" class="px-4 py-2 rounded-lg bg-slate-300 text-white text-sm font-medium cursor-not-allowed" disabled>Simpan Produksi</button>
+    </div>`);
+  renderManual();
+}
+
+function renderManual() {
+  const d = $("#sManDiv").value, box = $("#sManBody");
+  if (!d) {
+    box.innerHTML = `<div class="border border-dashed border-slate-300 rounded-lg py-8 text-center">
+      <p class="text-sm text-slate-400">Pilih divisi terlebih dahulu untuk menampilkan daftar produk.</p></div>`;
+    renderManSum(); return;
+  }
+  box.innerHTML = `<div class="border border-slate-200 rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-xs sticky top-0"><tr>
+        <th class="text-left font-medium px-4 py-2">Produk</th>
+        <th class="text-center font-medium px-3 py-2 w-28">Qty Produksi</th>
+      </tr></thead>
+      <tbody class="divide-y divide-slate-100">
+      ${PRODUK.filter(p => p.divisi === d).map(p => `<tr class="hover:bg-slate-50">
+        <td class="px-4 py-2">${p.nama}</td>
+        <td class="px-3 py-2"><input type="number" min="0" value="${manTmp[p.nama] || 0}" data-mn="${p.nama}"
+          class="mq w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right"></td>
+      </tr>`).join("")}
+      </tbody></table></div>`;
+  $$(".mq").forEach(i => i.oninput = () => {
+    const v = +i.value || 0;
+    if (v > 0) manTmp[i.dataset.mn] = v; else delete manTmp[i.dataset.mn];
+    renderManSum();
+  });
+  renderManSum();
+}
+
+function renderManSum() {
+  const k = Object.keys(manTmp), box = $("#sManSum"), btn = $("#btnTambahan");
+  if (!box) return;
+  const qty = k.reduce((a, n) => a + manTmp[n], 0);
+  box.innerHTML = k.length
+    ? `<div class="rounded-lg bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+        <div><span class="text-slate-300 text-xs">Total Produk</span> <b class="ml-1">${k.length}</b></div>
+        <div><span class="text-slate-300 text-xs">Total Qty</span> <b class="ml-1">${qty} pcs</b></div>
+        <div class="flex flex-wrap gap-1.5">${k.map(n => `<span class="px-2 py-0.5 rounded bg-white/15 text-[11px]">${n} &middot; ${manTmp[n]}</span>`).join("")}</div>
+      </div>` : "";
+  if (btn) {
+    btn.disabled = !k.length;
+    btn.className = "px-4 py-2 rounded-lg text-white text-sm font-medium " + (k.length ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-300 cursor-not-allowed");
+  }
+}
+
+function buatSesiTambahan() {
+  const man = { ...manTmp };
+  if (!Object.keys(man).length) return toast("Isi minimal satu produk terlebih dahulu.");
+  const s = { kode: kPR(), jenis: "Tambahan", tglProduksi: $("#sTgl").value, status: "Berjalan",
+              pp: [], hasil: { ...man }, manual: man, divisiManual: $("#sManDiv").value, kirim: {} };
+  sesi.unshift(s); manTmp = {};
+  closeModal(); renderSesi();
+  toast(`${s.kode} dibuat — ${Object.keys(man).length} produk tambahan tercatat.`);
+}
+
+// ================= TAB 2 : DETAIL SESI =================
+function openSesi(i) {
+  curSesi = sesi[i];
+  $("#sesiList").setAttribute("x-hide", "");
+  $("#sesiDetail").removeAttribute("x-hide");
+  $("#dTitle").textContent = `${curSesi.kode} — Produksi ${tglID(curSesi.tglProduksi)}`;
+  $("#dSub").textContent = curSesi.jenis === "Tambahan"
+    ? `Produksi tambahan — dicatat langsung tanpa permintaan cabang`
+    : `Menerima ${curSesi.pp.length} permintaan produksi`;
+  $("#dDivisi").innerHTML = `<option value="">— Pilih Divisi —</option>` + DIVISI.map(d => `<option>${d}</option>`).join("");
+  $("#dCabang").innerHTML = `<option value="">— Pilih Cabang Tujuan —</option>` + CABANG.map(c => `<option>${c.nama}</option>`).join("");
+  $("#thCabang").colSpan = CABANG.length; $("#thCabang").textContent = "Cabang Peminta";
+  $("#thCabangSub").innerHTML = CABANG.map((c, k) => `<th class="text-center font-medium px-2 py-1.5 text-[11px] text-slate-500 ${k === CABANG.length - 1 ? "border-r border-slate-200" : ""}" title="${c.nama}">${c.kode}</th>`).join("");
+  $("#dDivisi").onchange = renderDetail;
+  $("#dCabang").onchange = updateKirimBtn;
+  renderDetail();
+}
+
+function sesiPP() { return permintaan.filter(p => curSesi.pp.includes(p.kode)); }
+
+function produkSesi(div) {
+  const map = matriks(div);
+  const set = new Set(Object.keys(map));
+  Object.keys(curSesi.manual || {}).forEach(n => { if (!div || prodOf(n).divisi === div) set.add(n); });
+  return { map, list: [...set] };
+}
+function isManual(n) { return !!(curSesi.manual && curSesi.manual[n]); }
+
+function matriks(divisi) {
+  const map = {};
+  sesiPP().filter(p => !divisi || p.divisi === divisi).forEach(p =>
+    p.items.forEach(it => { (map[it.produk] ||= {}); map[it.produk][p.cabang] = (map[it.produk][p.cabang] || 0) + it.qty; }));
+  return map;
+}
+
+function renderDetail() {
+  const div = $("#dDivisi").value;
+  const { map, list: aktif } = produkSesi(div);
+  const list = div ? PRODUK.filter(p => p.divisi === div) : PRODUK;
+  const totalAll = Object.values(map).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0);
+  const sudah = div && curSesi.kirim[div];
+
+  $("#dBanner").innerHTML = `<div class="flex flex-wrap items-center gap-x-10 gap-y-2">
+    <div><div class="text-[11px] text-slate-300">Sesi</div><div class="font-semibold">${curSesi.kode}</div></div>
+    <div><div class="text-[11px] text-slate-300">Tanggal Produksi</div><div class="font-semibold">${tglID(curSesi.tglProduksi)}</div></div>
+    <div><div class="text-[11px] text-slate-300">Divisi</div><div class="font-semibold">${div || "Semua divisi"}</div></div>
+    <div><div class="text-[11px] text-slate-300">Total Permintaan</div><div class="font-semibold">${totalAll} pcs</div></div>
+    <div><div class="text-[11px] text-slate-300">Produk Diproduksi</div><div class="font-semibold">${aktif.length} produk</div></div>
+    ${sudah ? `<div class="ml-auto px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 text-xs">Sudah dikirim ke <b>${sudah.cabang}</b> &middot; ${sudah.nota}</div>` : ""}
+  </div>`;
+
+  $("#tbProduksi").innerHTML = list.map(p => {
+    const row = map[p.nama] || {}, total = Object.values(row).reduce((a, b) => a + b, 0);
+    const man = isManual(p.nama), ada = total > 0 || man;
+    const hp = curSesi.hasil[p.nama] ?? total, sel = hp - total;
+    const dv = curSesi.kirim[p.divisi];
+    let ket = "";
+    if (dv) ket = `<span class="text-xs text-emerald-700">Terkirim ke ${dv.cabang}<br><span class="text-slate-400">${dv.nota}</span></span>`;
+    else if (ada) ket = `<span class="text-xs text-slate-400">Menunggu proses kirim</span>`;
+    if (man) ket = `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-medium mr-1">Tambahan</span>` + ket;
+    return `<tr class="${ada ? "hover:bg-slate-50" : "no-req bg-slate-50/40 text-slate-400"}">
+      <td class="px-5 py-2.5 border-r border-slate-100">
+        <div class="${ada ? "font-medium" : ""}">${p.nama}</div>
+        ${!div ? `<div class="text-[11px] text-slate-400">${p.divisi}</div>` : ""}</td>
+      ${CABANG.map((c, k) => `<td class="px-2 py-2.5 text-center ${k === CABANG.length - 1 ? "border-r border-slate-100" : ""} ${row[c.nama] ? "" : "text-slate-300"}">${row[c.nama] || "&ndash;"}</td>`).join("")}
+      <td class="px-3 py-2.5 text-right font-semibold border-r border-slate-100">${ada ? total : "&ndash;"}</td>
+      <td class="px-3 py-2.5 border-r border-slate-100">${ada
+        ? (dv ? `<div class="text-right font-medium pr-2">${hp}</div>`
+              : `<input type="number" min="0" value="${hp}" data-p="${p.nama}" data-t="${total}" class="hp w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right">`)
+        : `<div class="text-center text-slate-300">&ndash;</div>`}</td>
+      <td class="px-3 py-2.5 text-right border-r border-slate-100"><span id="sel-${slug(p.nama)}" class="font-medium">${ada ? (sel > 0 ? "+" + sel : sel) : "&ndash;"}</span></td>
+      <td class="px-5 py-2.5">${ket}</td></tr>`;
+  }).join("");
+
+  $$(".hp").forEach(i => { i.oninput = () => hitungSel(i); hitungSel(i); });
+  updateKirimBtn();
+}
+
+function hitungSel(input) {
+  const nama = input.dataset.p, total = +input.dataset.t, hp = +input.value || 0;
+  curSesi.hasil[nama] = hp;
+  const s = hp - total, el = $("#sel-" + slug(nama));
+  el.textContent = s > 0 ? "+" + s : s;
+  el.className = "font-medium " + (s === 0 ? "text-slate-400" : s > 0 ? "text-emerald-600" : "text-red-600");
+}
+
+function updateKirimBtn() {
+  const div = $("#dDivisi").value, cab = $("#dCabang").value;
+  const btn = $("#btnKirim"), hint = $("#kirimHint");
+  const sudah = div && curSesi.kirim[div];
+  const pk = div ? produkSesi(div) : { map: {}, list: [] };
+  const jml = pk.list.length;
+  const qty = pk.list.reduce((a, n) => a + (curSesi.hasil[n] ?? Object.values(pk.map[n] || {}).reduce((x, y) => x + y, 0)), 0);
+
+  let ok = false, msg = "";
+  if (!div) msg = "Pilih <b>Divisi</b> terlebih dahulu — nota mutasi diterbitkan per divisi.";
+  else if (sudah) msg = `Divisi ini sudah dikirim ke <b>${sudah.cabang}</b> pada nota ${sudah.nota}.`;
+  else if (!jml) msg = "Tidak ada produk untuk divisi ini pada sesi tersebut.";
+  else if (!cab) msg = "Pilih <b>Cabang Tujuan</b> untuk mengaktifkan pengiriman.";
+  else { ok = true; msg = `Akan menerbitkan <b>1 nota</b> berisi ${jml} produk &middot; ${qty} pcs ke <b>${cab}</b>.`; }
+
+  btn.disabled = !ok;
+  btn.className = "px-4 py-2 rounded-lg text-white text-sm font-medium " + (ok ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-300 cursor-not-allowed");
+  hint.innerHTML = msg;
+}
+
+function prosesKirim() {
+  const div = $("#dDivisi").value, cab = $("#dCabang").value;
+  if (!div || !cab || curSesi.kirim[div]) return;
+  const { map, list: aktif } = produkSesi(div);
+  const nota = { kode: kMT(), tgl: curSesi.tglProduksi, asal: "Gudang Pusat", tujuan: cab, divisi: div, status: "Dikirim", sesi: curSesi.kode, items: [] };
+
+  aktif.forEach(nm => {
+    const total = Object.values(map[nm] || {}).reduce((a, b) => a + b, 0);
+    const hasil = curSesi.hasil[nm] ?? total;
+    if (hasil > 0) nota.items.push({ produk: nm, qty: hasil, divisi: div });
+    sesiPP().filter(p => p.divisi === div).forEach(p => p.items.forEach(it => {
+      if (it.produk !== nm) return;
+      if (p.cabang === cab) { it.diterima = hasil; it.nota = nota.kode; it.salurKe = null; }
+      else { it.diterima = 0; it.salurKe = cab; }
+      it.selesai = true;
+    }));
+  });
+
+  mutasi.unshift(nota);
+  curSesi.kirim[div] = { cabang: cab, nota: nota.kode };
+
+  sesiPP().forEach(p => { if (p.items.every(it => it.selesai)) p.status = "Selesai"; });
+  const divAda = new Set(sesiPP().map(p => p.divisi));
+  if ([...divAda].every(d => curSesi.kirim[d])) curSesi.status = "Selesai";
+
+  renderDetail(); renderPermintaan();
+  toast(`Nota ${nota.kode} diterbitkan — ${div} ke ${cab}.`);
+}
+
+// ================= TAB 3 =================
+function renderMutasi() {
+  const r = $("#f3Periode") ? rentang("f3Periode", "f3Dari", "f3Sampai") : null;
+  const cbF = $("#f3Cabang") ? $("#f3Cabang").value : "";
+  const view = mutasi.map((m, i) => ({ m, i })).filter(({ m }) => inRange(m.tgl, r) && (!cbF || m.tujuan === cbF));
+  const card = $("#mutasiCard"), empty = $("#mutasiEmpty");
+  if (!view.length) {
+    card.setAttribute("x-hide", ""); empty.removeAttribute("x-hide");
+    empty.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 px-6 py-14 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 grid place-items-center mx-auto mb-4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" class="w-7 h-7">
+          <path d="M3 7.5h11v9H3zM14 10.5h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/>
+        </svg>
+      </div>
+      <h3 class="font-semibold text-slate-800">${mutasi.length ? "Tidak ada nota pada filter ini" : "Belum ada nota mutasi"}</h3>
+      <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+        ${mutasi.length ? "Coba ubah periode atau cabang tujuan pada filter di atas." : "Nota mutasi terbit otomatis setelah tim produksi menekan <b class=\"text-slate-700\">Proses Kirim</b> pada sesi produksi."}
+      </p>
+    </div>`;
+    return;
+  }
+  card.removeAttribute("x-hide"); empty.setAttribute("x-hide", "");
+  $("#tbMutasi").innerHTML = view.map(({ m, i }) => {
+    const qty = m.items.reduce((a, b) => a + b.qty, 0);
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-5 py-3 font-medium">${m.kode}</td>
+      <td class="px-3 py-3 text-slate-600">${tglS(m.tgl)}</td>
+      <td class="px-3 py-3">${m.asal} <span class="text-slate-400">&rarr;</span> <b>${m.tujuan}</b></td>
+      <td class="px-3 py-3 text-slate-600 text-xs">${m.divisi}</td>
+      <td class="px-3 py-3 text-right">${m.items.length} item <span class="text-slate-400">/ ${qty} pcs</span></td>
+      <td class="px-3 py-3 text-center">${badge(m.status)}</td>
+      <td class="px-5 py-3 text-right"><button onclick="lihatDetail(${i})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium hover:bg-slate-50">Lihat Detail</button></td></tr>`;
+  }).join("");
+}
+
+function lihatDetail(i) {
+  const m = mutasi[i];
+  const tq = m.items.reduce((a, b) => a + b.qty, 0);
+  const tr = m.items.reduce((a, b) => a + b.qty * prodOf(b.produk).harga, 0);
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div><h2 class="font-semibold">Detail Mutasi ${m.kode}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">${m.asal} &rarr; ${m.tujuan} &middot; ${m.divisi} &middot; ${tglID(m.tgl)}</p></div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4">
+      <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
+        <div><div class="text-xs text-slate-500">Status</div><div class="mt-1">${badge(m.status)}</div></div>
+        <div><div class="text-xs text-slate-500">Sesi Produksi</div><div class="font-semibold mt-1">${m.sesi || "-"}</div></div>
+        <div><div class="text-xs text-slate-500">Jumlah</div><div class="font-semibold mt-1">${m.items.length} item / ${tq} pcs</div></div>
+        <div><div class="text-xs text-slate-500">Total Nilai</div><div class="font-semibold mt-1">${rp(tr)}</div></div>
+      </div>
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+            <th class="text-left font-medium px-4 py-2">Produk</th>
+            <th class="text-right font-medium px-3 py-2 w-16">Qty</th>
+            <th class="text-right font-medium px-3 py-2 w-28">Harga</th>
+            <th class="text-right font-medium px-4 py-2 w-32">Total</th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-100">
+          ${m.items.map(it => { const h = prodOf(it.produk).harga; return `<tr>
+            <td class="px-4 py-2.5 font-medium">${it.produk}</td>
+            <td class="px-3 py-2.5 text-right">${it.qty}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600">${rp(h)}</td>
+            <td class="px-4 py-2.5 text-right font-medium">${rp(it.qty * h)}</td></tr>`; }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
+      <button onclick="cetakNota(${i})" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">Cetak Nota Mutasi</button>
+    </div>`);
+}
+
+function cetakNota(i) {
+  const m = mutasi[i];
+  const tq = m.items.reduce((a, b) => a + b.qty, 0);
+  const tr = m.items.reduce((a, b) => a + b.qty * prodOf(b.produk).harga, 0);
+  openModal(`
+    <div class="px-6 py-3 border-b border-slate-200 flex justify-end gap-2 no-print">
+      <button onclick="lihatDetail(${i})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">Kembali</button>
+      <button onclick="printNota()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium">Cetak</button>
+      <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
+    </div>
+    <div id="notaArea" class="p-8">
+      <div class="flex justify-between items-start pb-4 border-b-2 border-slate-800">
+        <div><div class="text-lg font-bold tracking-tight">KALIKA BAKERY</div>
+        <div class="text-xs text-slate-500 mt-0.5">Gudang Pusat — Jl. Sukajadi No. 21, Bandung</div></div>
+        <div class="text-right"><div class="text-base font-bold">NOTA MUTASI</div>
+        <div class="text-xs text-slate-500">Mutasi Antar Toko</div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-x-8 gap-y-2 py-4 text-sm border-b border-slate-200">
+        <div class="flex"><span class="w-28 text-slate-500">Kirim ke</span><span class="font-semibold">: ${m.tujuan}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">No. Nota</span><span class="font-semibold">: ${m.kode}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Dari Gudang</span><span>: ${m.asal} Bandung</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Tanggal</span><span>: ${tglID(m.tgl)}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Divisi</span><span>: ${m.divisi}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Sesi Produksi</span><span>: ${m.sesi || "-"}</span></div>
+      </div>
+      <table class="w-full text-sm mt-4">
+        <thead><tr class="border-b border-slate-300 text-xs text-slate-600">
+          <th class="text-left font-semibold py-2 w-8">No</th>
+          <th class="text-left font-semibold py-2">Nama Barang</th>
+          <th class="text-right font-semibold py-2 w-16">Qty</th>
+          <th class="text-right font-semibold py-2 w-28">Harga</th>
+          <th class="text-right font-semibold py-2 w-32">Total</th></tr></thead>
+        <tbody>${m.items.map((it, n) => { const h = prodOf(it.produk).harga; return `<tr class="border-b border-slate-100">
+          <td class="py-2 text-slate-500">${n + 1}</td>
+          <td class="py-2">${it.produk}</td>
+          <td class="py-2 text-right">${it.qty}</td>
+          <td class="py-2 text-right">${rp(h)}</td>
+          <td class="py-2 text-right">${rp(it.qty * h)}</td></tr>`; }).join("")}</tbody>
+        <tfoot><tr class="border-t-2 border-slate-800 font-semibold">
+          <td colspan="2" class="py-2.5">TOTAL</td><td class="py-2.5 text-right">${tq}</td><td></td>
+          <td class="py-2.5 text-right">${rp(tr)}</td></tr></tfoot>
+      </table>
+      <div class="grid grid-cols-2 gap-8 mt-10 text-sm text-center">
+        <div><div class="text-slate-500 mb-16">Pengirim,</div><div class="border-t border-slate-400 pt-1.5">${m.divisi}</div></div>
+        <div><div class="text-slate-500 mb-16">Penerima,</div><div class="border-t border-slate-400 pt-1.5">${m.tujuan}</div></div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-8 text-center">Dokumen ini dicetak dari Sistem Manajemen Toko Kalika &middot; ${tglID(today)}</p>
+    </div>`);
+}
+
+function previewListProduksi() {
+  const div = $("#dDivisi").value;
+  const { map, list: nama } = produkSesi(div);
+  if (!nama.length) return toast("Tidak ada produk untuk dicetak pada filter ini.");
+
+  const tambahan = curSesi.jenis === "Tambahan";
+  const totalAll = nama.reduce((a, n) => a + Object.values(map[n] || {}).reduce((x, y) => x + y, 0), 0);
+  const totalHasil = nama.reduce((a, n) => a + (curSesi.hasil[n] ?? Object.values(map[n] || {}).reduce((x, y) => x + y, 0)), 0);
+
+  const head = tambahan
+    ? `<tr class="border-b border-slate-300 text-xs text-slate-600">
+         <th class="text-left font-semibold py-2 w-8">No</th>
+         <th class="text-left font-semibold py-2">Nama Produk</th>
+         <th class="text-left font-semibold py-2 w-40">Divisi</th>
+         <th class="text-right font-semibold py-2 w-28">Qty Produksi</th>
+       </tr>`
+    : `<tr class="border-b border-slate-300 text-xs text-slate-600">
+         <th rowspan="2" class="text-left font-semibold py-2 w-8 align-bottom">No</th>
+         <th rowspan="2" class="text-left font-semibold py-2 align-bottom">Nama Produk</th>
+         <th colspan="${CABANG.length}" class="text-center font-semibold py-1 border-b border-slate-200">Cabang Peminta</th>
+         <th rowspan="2" class="text-right font-semibold py-2 w-16 align-bottom">Total</th>
+         <th rowspan="2" class="text-right font-semibold py-2 w-20 align-bottom">Hasil</th>
+         <th rowspan="2" class="text-right font-semibold py-2 w-16 align-bottom">Selisih</th>
+       </tr>
+       <tr class="border-b border-slate-300 text-[11px] text-slate-500">
+         ${CABANG.map(c => `<th class="text-center font-medium py-1 w-12">${c.kode}</th>`).join("")}
+       </tr>`;
+
+  const rows = nama.map((n, k) => {
+    const row = map[n] || {}, tot = Object.values(row).reduce((a, b) => a + b, 0);
+    const hp = curSesi.hasil[n] ?? tot, sel = hp - tot;
+    if (tambahan) return `<tr class="border-b border-slate-100">
+      <td class="py-2 text-slate-500">${k + 1}</td>
+      <td class="py-2">${n}</td>
+      <td class="py-2 text-slate-500">${prodOf(n).divisi}</td>
+      <td class="py-2 text-right font-medium">${hp}</td></tr>`;
+    return `<tr class="border-b border-slate-100">
+      <td class="py-2 text-slate-500">${k + 1}</td>
+      <td class="py-2">${n}${isManual(n) ? ` <span class="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-600">Tambahan</span>` : ""}${div ? "" : `<div class="text-xs text-slate-400">${prodOf(n).divisi}</div>`}</td>
+      ${CABANG.map(c => `<td class="py-2 text-center ${row[c.nama] ? "" : "text-slate-300"}">${row[c.nama] || "–"}</td>`).join("")}
+      <td class="py-2 text-right font-medium">${tot}</td>
+      <td class="py-2 text-right">${hp}</td>
+      <td class="py-2 text-right ${sel === 0 ? "text-slate-400" : sel > 0 ? "text-emerald-600" : "text-red-600"}">${sel > 0 ? "+" + sel : sel}</td>
+    </tr>`;
+  }).join("");
+
+  const foot = tambahan
+    ? `<tr class="border-t-2 border-slate-800 font-semibold">
+         <td colspan="3" class="py-2.5">TOTAL</td><td class="py-2.5 text-right">${totalHasil}</td></tr>`
+    : `<tr class="border-t-2 border-slate-800 font-semibold">
+         <td colspan="${2 + CABANG.length}" class="py-2.5">TOTAL</td>
+         <td class="py-2.5 text-right">${totalAll}</td>
+         <td class="py-2.5 text-right">${totalHasil}</td>
+         <td class="py-2.5 text-right">${totalHasil - totalAll > 0 ? "+" : ""}${totalHasil - totalAll}</td></tr>`;
+
+  openModal(`
+    <div class="px-6 py-3 border-b border-slate-200 flex justify-end gap-2 no-print">
+      <button onclick="printListArea()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium">Cetak</button>
+      <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
+    </div>
+    <div id="listArea" class="p-8">
+      <div class="flex justify-between items-start pb-4 border-b-2 border-slate-800">
+        <div><div class="text-lg font-bold tracking-tight">KALIKA BAKERY</div>
+        <div class="text-xs text-slate-500 mt-0.5">Gudang Pusat — Jl. Sukajadi No. 21, Bandung</div></div>
+        <div class="text-right"><div class="text-base font-bold">${tambahan ? "LIST PRODUKSI TAMBAHAN" : "LIST PRODUKSI"}</div>
+        <div class="text-xs text-slate-500">${tambahan ? "Tanpa Permintaan Cabang" : "Rekap Permintaan Cabang"}</div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-x-8 gap-y-2 py-4 text-sm border-b border-slate-200">
+        <div class="flex"><span class="w-32 text-slate-500">Kode Sesi</span><span class="font-semibold">: ${curSesi.kode}</span></div>
+        <div class="flex"><span class="w-32 text-slate-500">Tanggal Produksi</span><span class="font-semibold">: ${tglID(curSesi.tglProduksi)}</span></div>
+        <div class="flex"><span class="w-32 text-slate-500">Divisi</span><span>: ${div || curSesi.divisiManual || "Semua divisi"}</span></div>
+        <div class="flex"><span class="w-32 text-slate-500">${tambahan ? "Total Produksi" : "Total Permintaan"}</span><span>: ${tambahan ? totalHasil : totalAll} pcs</span></div>
+      </div>
+      ${tambahan ? `<p class="text-xs text-slate-500 mt-3">Produksi ini dicatat langsung oleh tim produksi tanpa permintaan dari cabang.</p>` : ""}
+      <table class="w-full text-sm mt-4">
+        <thead>${head}</thead>
+        <tbody>${rows}</tbody>
+        <tfoot>${foot}</tfoot>
+      </table>
+      <div class="grid grid-cols-2 gap-8 mt-10 text-sm text-center">
+        <div><div class="text-slate-500 mb-16">Dibuat oleh,</div><div class="border-t border-slate-400 pt-1.5">${div || curSesi.divisiManual || "Tim Produksi"}</div></div>
+        <div><div class="text-slate-500 mb-16">Diketahui,</div><div class="border-t border-slate-400 pt-1.5">Kepala Gudang Pusat</div></div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-8 text-center">Dokumen ini dicetak dari Sistem Manajemen Toko Kalika &middot; ${tglID(today)}</p>
+    </div>`);
+}
+
+function printArea(id) {
+  const n = document.getElementById(id), old = document.getElementById("printArea");
+  if (old && old !== n) old.id = "printAreaTmp";
+  n.id = "printArea"; window.print();
+  setTimeout(() => { n.id = id; const t = document.getElementById("printAreaTmp"); if (t) t.id = "printArea"; }, 600);
+}
+function printListArea() { printArea("listArea"); }
+
+function printNota() { printArea("notaArea"); }
+
+// ================= INIT =================
+$("#today").textContent = tglID(today);
+initF1(); initF2(); initF3(); setTab(1);
+</script>
+</body>
+</html>

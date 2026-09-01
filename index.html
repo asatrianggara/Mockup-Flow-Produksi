@@ -30,7 +30,7 @@
       <div class="text-xs text-slate-500 leading-tight">Sistem Manajemen Toko</div></div>
     </div>
     <div class="text-xs text-slate-500 text-right leading-tight">
-      <div class="font-medium text-slate-700">Gudang Pusat — Bandung</div><div id="today"></div>
+      <div class="font-medium text-slate-700">Kalika Bakery — Bandung</div><div id="today"></div>
     </div>
   </div>
   <div class="max-w-7xl mx-auto px-6">
@@ -38,6 +38,7 @@
       <button data-tab="1" class="tab px-4 py-2.5 border-b-2 font-medium">Permintaan Produksi</button>
       <button data-tab="2" class="tab px-4 py-2.5 border-b-2 font-medium">Produksi</button>
       <button data-tab="3" class="tab px-4 py-2.5 border-b-2 font-medium">Mutasi Antar Toko</button>
+      <button data-tab="4" class="tab px-4 py-2.5 border-b-2 font-medium">Stock Opname</button>
     </nav>
   </div>
 </header>
@@ -168,10 +169,11 @@
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang Tujuan <span class="text-red-500">*</span></label>
           <select id="dCabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <p id="dCabangKet" class="text-[11px] text-slate-500 mt-1"></p>
         </div>
         <div class="sm:col-span-2 flex items-end gap-2">
           <button id="btnKirim" onclick="prosesKirim()" class="px-4 py-2 rounded-lg text-white text-sm font-medium whitespace-nowrap">Proses Kirim</button>
-          <button onclick="previewListProduksi()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-50 whitespace-nowrap">Cetak List Produksi</button>
+          <button onclick="previewListProduksi()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-50 whitespace-nowrap">Cetak Rencana Produksi</button>
         </div>
       </div>
       <p id="kirimHint" class="text-xs text-slate-500 mt-3"></p>
@@ -201,9 +203,12 @@
 
 <!-- ============ TAB 3 ============ -->
 <section id="tab3" class="space-y-4" x-hide>
-  <div>
-    <h1 class="text-xl font-semibold">Mutasi Antar Toko</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Nota pengiriman barang. Satu nota diterbitkan per divisi produksi ke satu cabang tujuan.</p>
+  <div class="flex items-end justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Mutasi Antar Toko</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Nota pengiriman barang antar gudang &mdash; dari divisi produksi ke cabang, maupun antar cabang.</p>
+    </div>
+    <button onclick="openMutasiForm()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">+ Tambah Mutasi</button>
   </div>
   <div class="bg-white rounded-xl border border-slate-200 p-4">
     <div class="grid sm:grid-cols-4 gap-3">
@@ -244,6 +249,58 @@
   </div>
 </section>
 
+<!-- ============ TAB 4 ============ -->
+<section id="tab4" class="space-y-4" x-hide>
+
+  <div id="opnameList" class="space-y-4">
+    <div class="flex items-end justify-between">
+      <div>
+        <h1 class="text-xl font-semibold">Stock Opname</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Pencocokan stok tercatat dengan stok fisik di gudang. Berstatus <b>Cek</b> selama masih diperiksa, lalu <b>Selesai</b> saat penyesuaian dijalankan.</p>
+      </div>
+      <button onclick="openOpnameForm()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">+ Tambah Data</button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Periode</label>
+          <select id="f4Periode" onchange="togglePeriode('f4Periode','f4Box',renderOpname)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Gudang</label>
+          <select id="f4Gudang" onchange="renderOpname()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div id="f4Box" class="sm:col-span-2 grid grid-cols-2 gap-3" x-hide>
+          <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Dari</label>
+            <input id="f4Dari" type="date" onchange="renderOpname()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+          <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Sampai</label>
+            <input id="f4Sampai" type="date" onchange="renderOpname()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="opnameEmpty" x-hide></div>
+    <div id="opnameCard" class="bg-white rounded-xl border border-slate-200 overflow-hidden" x-hide>
+      <div class="overflow-x-auto"><table class="w-full text-sm">
+        <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200"><tr>
+          <th class="text-left font-medium px-5 py-2.5">Kode</th>
+          <th class="text-left font-medium px-3 py-2.5 w-28">Tanggal</th>
+          <th class="text-left font-medium px-3 py-2.5">Gudang</th>
+          <th class="text-left font-medium px-3 py-2.5">Divisi</th>
+          <th class="text-right font-medium px-3 py-2.5 w-24">Item</th>
+          <th class="text-right font-medium px-3 py-2.5 w-36">Nilai Selisih</th>
+          <th class="text-center font-medium px-3 py-2.5 w-24">Status</th>
+          <th class="px-5 py-2.5 w-28"></th>
+        </tr></thead>
+        <tbody id="tbOpname" class="divide-y divide-slate-100"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="opnameDetail" x-hide></div>
+</section>
+
 </main>
 
 <div id="modal" class="fixed inset-0 bg-slate-900/50 z-50 overflow-y-auto p-4 sm:p-8" x-hide>
@@ -260,19 +317,60 @@ const CABANG = [
   { nama: "Kalika Buah Batu", kode: "BBT" },
 ];
 const DIVISI = ["Divisi Bakery", "Divisi Cake & Pastry", "Divisi Roti Manis"];
+const KATEGORI = {
+  "Divisi Cake & Pastry": ["Cake Utuh", "Cake Slice", "Dessert Cup"],
+  "Divisi Bakery": ["Roti Tawar", "Roti Eropa", "Pastry", "Brownies"],
+  "Divisi Roti Manis": ["Roti Sobek", "Donat", "Bolen"],
+};
 const PRODUK = [
-  { nama: "Choco Mousse Cake",  divisi: "Divisi Cake & Pastry", min: 5,  maks: 20, stok: 6,  harga: 185000 },
-  { nama: "Red Velvet Slice",   divisi: "Divisi Cake & Pastry", min: 10, maks: 35, stok: 12, harga: 35000 },
-  { nama: "Tiramisu Cup",       divisi: "Divisi Cake & Pastry", min: 6,  maks: 24, stok: 8,  harga: 28000 },
-  { nama: "Cheese Cake Slice",  divisi: "Divisi Cake & Pastry", min: 10, maks: 40, stok: 14, harga: 32000 },
-  { nama: "Brownies Panggang",  divisi: "Divisi Bakery", min: 8,  maks: 30, stok: 9,  harga: 95000 },
-  { nama: "Roti Tawar Gandum",  divisi: "Divisi Bakery", min: 12, maks: 40, stok: 15, harga: 22000 },
-  { nama: "Baguette Klasik",    divisi: "Divisi Bakery", min: 6,  maks: 22, stok: 7,  harga: 26000 },
-  { nama: "Croissant Butter",   divisi: "Divisi Bakery", min: 10, maks: 30, stok: 11, harga: 18000 },
-  { nama: "Roti Sobek Cokelat", divisi: "Divisi Roti Manis", min: 12, maks: 45, stok: 16, harga: 24000 },
-  { nama: "Donat Gula Halus",   divisi: "Divisi Roti Manis", min: 20, maks: 60, stok: 24, harga: 8000 },
-  { nama: "Pisang Bolen Keju",  divisi: "Divisi Roti Manis", min: 15, maks: 45, stok: 18, harga: 12000 },
+  { nama: "Choco Mousse Cake",  divisi: "Divisi Cake & Pastry", kategori: "Cake Utuh",   min: 5,  maks: 20, harga: 185000 },
+  { nama: "Red Velvet Slice",   divisi: "Divisi Cake & Pastry", kategori: "Cake Slice",  min: 10, maks: 35, harga: 35000 },
+  { nama: "Tiramisu Cup",       divisi: "Divisi Cake & Pastry", kategori: "Dessert Cup", min: 6,  maks: 24, harga: 28000 },
+  { nama: "Cheese Cake Slice",  divisi: "Divisi Cake & Pastry", kategori: "Cake Slice",  min: 10, maks: 40, harga: 32000 },
+  { nama: "Brownies Panggang",  divisi: "Divisi Bakery", kategori: "Brownies",   min: 8,  maks: 30, harga: 95000 },
+  { nama: "Roti Tawar Gandum",  divisi: "Divisi Bakery", kategori: "Roti Tawar", min: 12, maks: 40, harga: 22000 },
+  { nama: "Baguette Klasik",    divisi: "Divisi Bakery", kategori: "Roti Eropa", min: 6,  maks: 22, harga: 26000 },
+  { nama: "Croissant Butter",   divisi: "Divisi Bakery", kategori: "Pastry",     min: 10, maks: 30, harga: 18000 },
+  { nama: "Roti Sobek Cokelat", divisi: "Divisi Roti Manis", kategori: "Roti Sobek", min: 12, maks: 45, harga: 24000 },
+  { nama: "Donat Gula Halus",   divisi: "Divisi Roti Manis", kategori: "Donat",      min: 20, maks: 60, harga: 8000 },
+  { nama: "Pisang Bolen Keju",  divisi: "Divisi Roti Manis", kategori: "Bolen",      min: 15, maks: 45, harga: 12000 },
 ];
+
+// ---------- GUDANG ----------
+// Tidak ada gudang pusat. Tiap divisi punya gudang produksi, tiap cabang punya gudang toko.
+const GUDANG = [
+  ...DIVISI.map(d => ({ nama: "Gudang " + d, jenis: "Produksi", induk: d })),
+  ...CABANG.map(c => ({ nama: "Gudang " + c.nama, jenis: "Toko", induk: c.nama })),
+];
+const gudangDivisi = d => "Gudang " + d;
+const gudangCabang = c => "Gudang " + c;
+
+// stokGudang[namaGudang][namaProduk] = qty
+let stokGudang = {};
+(function seedStok() {
+  const awalToko = {
+    "Choco Mousse Cake": 6, "Red Velvet Slice": 12, "Tiramisu Cup": 8, "Cheese Cake Slice": 14,
+    "Brownies Panggang": 9, "Roti Tawar Gandum": 15, "Baguette Klasik": 7, "Croissant Butter": 11,
+    "Roti Sobek Cokelat": 16, "Donat Gula Halus": 24, "Pisang Bolen Keju": 18,
+  };
+  GUDANG.forEach(g => {
+    stokGudang[g.nama] = {};
+    PRODUK.forEach(p => {
+      if (g.jenis === "Toko") {
+        const v = awalToko[p.nama] ?? 0;
+        stokGudang[g.nama][p.nama] = Math.max(0, v + (CABANG.findIndex(c => "Gudang " + c.nama === g.nama) * 2) - 2);
+      } else {
+        stokGudang[g.nama][p.nama] = p.divisi === g.induk ? Math.round(p.maks * 0.6) : 0;
+      }
+    });
+  });
+  stokGudang["Gudang Kalika Riau"]["Baguette Klasik"] = -1;
+})();
+const stokDi = (g, p) => (stokGudang[g] && stokGudang[g][p] != null) ? stokGudang[g][p] : 0;
+function geserStok(g, p, delta) {
+  if (!stokGudang[g]) stokGudang[g] = {};
+  stokGudang[g][p] = (stokGudang[g][p] || 0) + delta;
+}
 
 const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const today = D(0), kemarin = D(-1);
@@ -341,7 +439,7 @@ function togglePeriode(selId, boxId, cb) {
 }
 
 function setTab(n) {
-  [1, 2, 3].forEach(i => $("#tab" + i).toggleAttribute("x-hide", i != n));
+  [1, 2, 3, 4].forEach(i => $("#tab" + i).toggleAttribute("x-hide", i != n));
   $$(".tab").forEach(b => {
     const on = b.dataset.tab == n;
     b.className = "tab px-4 py-2.5 border-b-2 font-medium " + (on ? "border-slate-800 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700");
@@ -349,6 +447,7 @@ function setTab(n) {
   if (n == 1) renderPermintaan();
   if (n == 2) { backToSesi(); }
   if (n == 3) renderMutasi();
+  if (n == 4) backToOpname();
 }
 $$(".tab").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
@@ -492,7 +591,7 @@ function openForm() {
     <div class="px-6 py-4 space-y-4">
       <div class="grid sm:grid-cols-2 gap-4">
         <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Cabang / Counter</label>
-          <select id="mCabang" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">${CABANG.map(c => `<option ${ed && ed.cabang === c.nama ? "selected" : ""}>${c.nama}</option>`).join("")}</select></div>
+          <select id="mCabang" onchange="onCabangChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">${CABANG.map(c => `<option ${ed && ed.cabang === c.nama ? "selected" : ""}>${c.nama}</option>`).join("")}</select></div>
         <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Divisi Produksi</label>
           <select id="mDivisi" onchange="onDivisiChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">${DIVISI.map(d => `<option ${ed && ed.divisi === d ? "selected" : ""}>${d}</option>`).join("")}</select></div>
       </div>
@@ -537,13 +636,18 @@ function resetFormQty() {
   formQty = {};
   const ed = editIdx !== null ? permintaan[editIdx] : null;
   const d = $("#mDivisi").value;
+  const g = gudangCabang($("#mCabang").value);
   PRODUK.filter(p => p.divisi === d).forEach(p => {
     const f = ed && ed.divisi === d ? ed.items.find(x => x.produk === p.nama) : null;
-    formQty[p.nama] = f ? f.qty : (ed && ed.divisi === d ? 0 : p.maks - p.min);
+    if (f) { formQty[p.nama] = f.qty; return; }
+    if (ed && ed.divisi === d) { formQty[p.nama] = 0; return; }
+    const stok = stokDi(g, p.nama);
+    formQty[p.nama] = stok > p.min ? 0 : Math.max(0, p.maks - stok);
   });
 }
 
 function onDivisiChange() { formPage = 1; $("#mSearch").value = ""; resetFormQty(); renderFormProduk(); }
+function onCabangChange() { resetFormQty(); renderFormProduk(); }
 
 function renderFormProduk() {
   const d = $("#mDivisi").value;
@@ -556,16 +660,20 @@ function renderFormProduk() {
 
   $("#mHint").innerHTML = q
     ? `Menampilkan <b>${list.length}</b> dari ${all.length} produk di ${d}.`
-    : `Menampilkan <b>${all.length} produk</b> yang dikerjakan oleh ${d}. Qty terisi otomatis dan bisa diubah.`;
+    : `Menampilkan <b>${all.length} produk</b> dari ${d}. Qty terisi otomatis hanya untuk produk yang stoknya di bawah minimum, dan tetap bisa diubah.`;
 
-  $("#mBody").innerHTML = shown.length ? shown.map(p => `<tr class="hover:bg-slate-50">
-      <td class="px-4 py-2.5 font-medium">${p.nama}</td>
-      <td class="px-2 py-2.5 text-right ${p.stok <= p.min ? "text-red-600 font-medium" : "text-slate-500"}">${p.stok}</td>
+  const gud = gudangCabang($("#mCabang").value);
+  $("#mBody").innerHTML = shown.length ? shown.map(p => {
+    const stok = stokDi(gud, p.nama), aman = stok > p.min, v = formQty[p.nama] || 0;
+    return `<tr class="hover:bg-slate-50 ${aman ? "" : "bg-red-50/40"}">
+      <td class="px-4 py-2.5 font-medium">${p.nama}<div class="text-[11px] text-slate-400">${p.kategori}</div></td>
+      <td class="px-2 py-2.5 text-right ${aman ? "text-slate-500" : "text-red-600 font-medium"}">${stok}</td>
       <td class="px-2 py-2.5 text-right text-slate-400">${p.min}</td>
       <td class="px-2 py-2.5 text-right text-slate-400">${p.maks}</td>
-      <td class="px-3 py-2.5"><input type="number" min="0" value="${formQty[p.nama] ?? 0}" data-nama="${p.nama}"
-        class="fq w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right"></td>
-      <td class="px-3 py-2.5 text-[11px] text-slate-400 font-mono">${p.maks}&minus;${p.min}=${p.maks - p.min}</td></tr>`).join("")
+      <td class="px-3 py-2.5"><input type="number" min="0" value="${v || ""}" placeholder="0" data-nama="${p.nama}"
+        class="fq w-full border rounded-lg px-2 py-1.5 text-sm text-right ${aman ? "border-slate-300" : "border-red-300 bg-white"}"></td>
+      <td class="px-3 py-2.5 text-[11px] font-mono ${aman ? "text-slate-300" : "text-slate-500"}">${aman ? "&mdash;" : `${p.maks}&minus;${stok}=${Math.max(0, p.maks - stok)}`}</td></tr>`;
+  }).join("")
     : `<tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-400">Produk tidak ditemukan.</td></tr>`;
 
   $$(".fq").forEach(i => i.oninput = () => { formQty[i.dataset.nama] = +i.value || 0; sumForm(); });
@@ -871,9 +979,9 @@ function openSesi(i) {
   $("#dCabang").innerHTML = `<option value="">— Pilih Cabang Tujuan —</option>` + CABANG.map(c => `<option>${c.nama}</option>`).join("");
   $("#thCabang").colSpan = CABANG.length; $("#thCabang").textContent = "Cabang Peminta";
   $("#thCabangSub").innerHTML = CABANG.map((c, k) => `<th class="text-center font-medium px-2 py-1.5 text-[11px] text-slate-500 ${k === CABANG.length - 1 ? "border-r border-slate-200" : ""}" title="${c.nama}">${c.kode}</th>`).join("");
-  $("#dDivisi").onchange = renderDetail;
+  $("#dDivisi").onchange = () => { isiDefaultCabang(); renderDetail(); };
   $("#dCabang").onchange = updateKirimBtn;
-  renderDetail();
+  isiDefaultCabang(); renderDetail();
 }
 
 function sesiPP() { return permintaan.filter(p => curSesi.pp.includes(p.kode)); }
@@ -891,6 +999,17 @@ function matriks(divisi) {
   sesiPP().filter(p => !divisi || p.divisi === divisi).forEach(p =>
     p.items.forEach(it => { (map[it.produk] ||= {}); map[it.produk][p.cabang] = (map[it.produk][p.cabang] || 0) + it.qty; }));
   return map;
+}
+
+function isiDefaultCabang() {
+  const div = $("#dDivisi").value, sel = $("#dCabang");
+  if (!div || curSesi.kirim[div]) return;
+  const peminta = [...new Set(sesiPP().filter(p => p.divisi === div).map(p => p.cabang))];
+  sel.value = peminta.length === 1 ? peminta[0] : "";
+  const ket = $("#dCabangKet");
+  if (ket) ket.innerHTML = peminta.length === 1
+    ? `Terisi otomatis dari cabang peminta. Dapat diganti bila perlu.`
+    : (peminta.length ? `${peminta.length} cabang mengajukan permintaan &mdash; pilih tujuan pengiriman.` : "");
 }
 
 function renderDetail() {
@@ -968,12 +1087,13 @@ function prosesKirim() {
   const div = $("#dDivisi").value, cab = $("#dCabang").value;
   if (!div || !cab || curSesi.kirim[div]) return;
   const { map, list: aktif } = produkSesi(div);
-  const nota = { kode: kMT(), tgl: curSesi.tglProduksi, asal: "Gudang Pusat", tujuan: cab, divisi: div, status: "Dikirim", sesi: curSesi.kode, items: [] };
+  const nota = { kode: kMT(), tgl: curSesi.tglProduksi, asal: gudangDivisi(div), tujuan: gudangCabang(cab),
+                 cabangTujuan: cab, divisi: div, status: "Dikirim", sesi: curSesi.kode, items: [] };
 
   aktif.forEach(nm => {
     const total = Object.values(map[nm] || {}).reduce((a, b) => a + b, 0);
     const hasil = curSesi.hasil[nm] ?? total;
-    if (hasil > 0) nota.items.push({ produk: nm, qty: hasil, divisi: div });
+    if (hasil > 0) { nota.items.push({ produk: nm, qty: hasil, divisi: div }); geserStok(gudangDivisi(div), nm, hasil); }
     sesiPP().filter(p => p.divisi === div).forEach(p => p.items.forEach(it => {
       if (it.produk !== nm) return;
       if (p.cabang === cab) { it.diterima = hasil; it.nota = nota.kode; it.salurKe = null; }
@@ -994,10 +1114,118 @@ function prosesKirim() {
 }
 
 // ================= TAB 3 =================
+
+// ================= TAMBAH MUTASI MANUAL =================
+let mutTmp = {};
+
+function openMutasiForm() {
+  mutTmp = {};
+  const opsi = GUDANG.map(g => `<option value="${g.nama}">${g.nama}</option>`).join("");
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div><h2 class="font-semibold">Tambah Mutasi</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Pindahkan stok antar gudang. Stok gudang asal akan berkurang, gudang tujuan bertambah.</p></div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Kirim</label>
+          <input id="mtTgl" type="date" value="${today}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></div>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Gudang Asal</label>
+          <select id="mtAsal" onchange="renderMutItem()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">— Pilih Gudang Asal —</option>${opsi}</select></div>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Gudang Tujuan</label>
+          <select id="mtTujuan" onchange="renderMutSum()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">— Pilih Gudang Tujuan —</option>${opsi}</select></div>
+      </div>
+      <div id="mtBody"></div>
+      <div id="mtSum"></div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+      <button id="btnMut" onclick="simpanMutasi()" disabled class="px-4 py-2 rounded-lg bg-slate-300 text-white text-sm font-medium cursor-not-allowed">Buat Mutasi</button>
+    </div>`);
+  renderMutItem();
+}
+
+function renderMutItem() {
+  const asal = $("#mtAsal").value, box = $("#mtBody");
+  mutTmp = {};
+  if (!asal) {
+    box.innerHTML = `<div class="border border-dashed border-slate-300 rounded-lg py-8 text-center">
+      <p class="text-sm text-slate-400">Pilih gudang asal untuk menampilkan stok yang tersedia.</p></div>`;
+    renderMutSum(); return;
+  }
+  const isi = PRODUK.filter(p => stokDi(asal, p.nama) > 0);
+  if (!isi.length) {
+    box.innerHTML = `<div class="border border-dashed border-slate-300 rounded-lg py-8 text-center">
+      <p class="text-sm text-slate-400">Tidak ada stok di ${asal}.</p></div>`;
+    renderMutSum(); return;
+  }
+  box.innerHTML = `<div class="border border-slate-200 rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-xs sticky top-0"><tr>
+        <th class="text-left font-medium px-4 py-2">Produk</th>
+        <th class="text-right font-medium px-3 py-2 w-24">Stok Tersedia</th>
+        <th class="text-center font-medium px-3 py-2 w-28">Qty Kirim</th>
+      </tr></thead>
+      <tbody class="divide-y divide-slate-100">
+      ${isi.map(p => { const st = stokDi(asal, p.nama); return `<tr class="hover:bg-slate-50">
+        <td class="px-4 py-2">${p.nama}<div class="text-[11px] text-slate-400">${p.divisi}</div></td>
+        <td class="px-3 py-2 text-right font-medium">${st}</td>
+        <td class="px-3 py-2"><input type="number" min="0" max="${st}" value="0" data-mp="${p.nama}" data-st="${st}"
+          class="mtq w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right"></td></tr>`; }).join("")}
+      </tbody></table></div>`;
+  $$(".mtq").forEach(i => i.oninput = () => {
+    const st = +i.dataset.st; let v = +i.value || 0;
+    if (v > st) { v = st; i.value = st; toast(`Stok ${i.dataset.mp} hanya ${st}.`); }
+    if (v > 0) mutTmp[i.dataset.mp] = v; else delete mutTmp[i.dataset.mp];
+    renderMutSum();
+  });
+  renderMutSum();
+}
+
+function renderMutSum() {
+  const k = Object.keys(mutTmp), box = $("#mtSum"), btn = $("#btnMut");
+  if (!box) return;
+  const asal = $("#mtAsal").value, tuj = $("#mtTujuan").value;
+  const qty = k.reduce((a, n) => a + mutTmp[n], 0);
+  let pesan = "";
+  if (asal && tuj && asal === tuj) pesan = `<p class="text-xs text-red-600">Gudang asal dan tujuan tidak boleh sama.</p>`;
+  box.innerHTML = k.length
+    ? `<div class="rounded-lg bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+        <div><span class="text-slate-300 text-xs">Total Produk</span> <b class="ml-1">${k.length}</b></div>
+        <div><span class="text-slate-300 text-xs">Total Qty</span> <b class="ml-1">${qty} pcs</b></div>
+        <div class="flex flex-wrap gap-1.5">${k.map(n => `<span class="px-2 py-0.5 rounded bg-white/15 text-[11px]">${n} &middot; ${mutTmp[n]}</span>`).join("")}</div>
+      </div>` + pesan : pesan;
+  const ok = k.length && asal && tuj && asal !== tuj;
+  if (btn) {
+    btn.disabled = !ok;
+    btn.className = "px-4 py-2 rounded-lg text-white text-sm font-medium " + (ok ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-300 cursor-not-allowed");
+  }
+}
+
+function simpanMutasi() {
+  const asal = $("#mtAsal").value, tuj = $("#mtTujuan").value, tgl = $("#mtTgl").value;
+  const k = Object.keys(mutTmp);
+  if (!k.length || !asal || !tuj || asal === tuj) return;
+  const gT = GUDANG.find(g => g.nama === tuj);
+  const nota = {
+    kode: kMT(), tgl, asal, tujuan: tuj,
+    cabangTujuan: gT && gT.jenis === "Toko" ? gT.induk : tuj,
+    divisi: "Mutasi Manual", status: "Dikirim", sesi: null, manual: true,
+    items: k.map(n => ({ produk: n, qty: mutTmp[n], divisi: prodOf(n).divisi })),
+  };
+  k.forEach(n => geserStok(asal, n, -mutTmp[n]));
+  mutasi.unshift(nota); mutTmp = {};
+  closeModal(); renderMutasi();
+  toast(`Nota ${nota.kode} dibuat — ${asal} ke ${tuj}.`);
+}
+
 function renderMutasi() {
   const r = $("#f3Periode") ? rentang("f3Periode", "f3Dari", "f3Sampai") : null;
   const cbF = $("#f3Cabang") ? $("#f3Cabang").value : "";
-  const view = mutasi.map((m, i) => ({ m, i })).filter(({ m }) => inRange(m.tgl, r) && (!cbF || m.tujuan === cbF));
+  const view = mutasi.map((m, i) => ({ m, i })).filter(({ m }) => inRange(m.tgl, r) && (!cbF || m.cabangTujuan === cbF));
   const card = $("#mutasiCard"), empty = $("#mutasiEmpty");
   if (!view.length) {
     card.setAttribute("x-hide", ""); empty.removeAttribute("x-hide");
@@ -1009,7 +1237,7 @@ function renderMutasi() {
       </div>
       <h3 class="font-semibold text-slate-800">${mutasi.length ? "Tidak ada nota pada filter ini" : "Belum ada nota mutasi"}</h3>
       <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
-        ${mutasi.length ? "Coba ubah periode atau cabang tujuan pada filter di atas." : "Nota mutasi terbit otomatis setelah tim produksi menekan <b class=\"text-slate-700\">Proses Kirim</b> pada sesi produksi."}
+        ${mutasi.length ? "Coba ubah periode atau cabang tujuan pada filter di atas." : "Nota mutasi terbit otomatis setelah tim produksi menekan <b class=\"text-slate-700\">Proses Kirim</b> pada sesi produksi, atau dibuat manual lewat tombol <b class=\"text-slate-700\">+ Tambah Mutasi</b>."}
       </p>
     </div>`;
     return;
@@ -1030,6 +1258,7 @@ function renderMutasi() {
 
 function lihatDetail(i) {
   const m = mutasi[i];
+  const kunci = m.status === "Selesai";
   const tq = m.items.reduce((a, b) => a + b.qty, 0);
   const tr = m.items.reduce((a, b) => a + b.qty * prodOf(b.produk).harga, 0);
   openModal(`
@@ -1042,31 +1271,106 @@ function lihatDetail(i) {
       <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
         <div><div class="text-xs text-slate-500">Status</div><div class="mt-1">${badge(m.status)}</div></div>
         <div><div class="text-xs text-slate-500">Sesi Produksi</div><div class="font-semibold mt-1">${m.sesi || "-"}</div></div>
-        <div><div class="text-xs text-slate-500">Jumlah</div><div class="font-semibold mt-1">${m.items.length} item / ${tq} pcs</div></div>
-        <div><div class="text-xs text-slate-500">Total Nilai</div><div class="font-semibold mt-1">${rp(tr)}</div></div>
+        <div><div class="text-xs text-slate-500">Jumlah</div><div class="font-semibold mt-1"><span id="mtItem">${m.items.length}</span> item / <span id="mtQty">${tq}</span> pcs</div></div>
+        <div><div class="text-xs text-slate-500">Total Nilai</div><div class="font-semibold mt-1" id="mtNilai">${rp(tr)}</div></div>
       </div>
+      ${kunci
+        ? `<div class="mb-4 flex items-start gap-2.5 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
+             <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" class="w-4 h-4 mt-0.5 shrink-0"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             <p class="text-xs text-emerald-800 leading-relaxed">Perpindahan stok sudah dijalankan. Stok <b>${m.asal}</b> berkurang dan stok <b>${m.tujuan}</b> bertambah sesuai qty di bawah. Nota terkunci dan qty tidak dapat diubah lagi.</p>
+           </div>`
+        : `<div class="mb-4 flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+             <svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" class="w-4 h-4 mt-0.5 shrink-0"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg>
+             <p class="text-xs text-amber-800 leading-relaxed">Qty masih dapat disesuaikan bila jumlah barang yang benar-benar dikirim berbeda. Tekan <b>Selesai</b> setelah barang diterima di tujuan &mdash; stok baru berpindah pada saat itu.</p>
+           </div>`}
       <div class="border border-slate-200 rounded-lg overflow-hidden">
         <table class="w-full text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs"><tr>
             <th class="text-left font-medium px-4 py-2">Produk</th>
-            <th class="text-right font-medium px-3 py-2 w-16">Qty</th>
+            <th class="text-right font-medium px-3 py-2 w-20">Stok Asal</th>
+            <th class="text-center font-medium px-3 py-2 w-24">Qty</th>
             <th class="text-right font-medium px-3 py-2 w-28">Harga</th>
             <th class="text-right font-medium px-4 py-2 w-32">Total</th>
           </tr></thead>
           <tbody class="divide-y divide-slate-100">
-          ${m.items.map(it => { const h = prodOf(it.produk).harga; return `<tr>
-            <td class="px-4 py-2.5 font-medium">${it.produk}</td>
-            <td class="px-3 py-2.5 text-right">${it.qty}</td>
+          ${m.items.map((it, k) => { const h = prodOf(it.produk).harga; return `<tr>
+            <td class="px-4 py-2.5 font-medium">${it.produk}<div class="text-[11px] text-slate-400">${prodOf(it.produk).kategori}</div></td>
+            <td class="px-3 py-2.5 text-right text-slate-500">${stokDi(m.asal, it.produk)}</td>
+            <td class="px-3 py-2.5">${kunci
+              ? `<div class="text-right font-medium">${it.qty}</div>`
+              : `<input type="number" min="0" value="${it.qty}" data-k="${k}" oninput="hitungMutasi(${i})"
+                   class="mq w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right">`}</td>
             <td class="px-3 py-2.5 text-right text-slate-600">${rp(h)}</td>
-            <td class="px-4 py-2.5 text-right font-medium">${rp(it.qty * h)}</td></tr>`; }).join("")}
+            <td class="px-4 py-2.5 text-right font-medium" data-tot="${k}">${rp(it.qty * h)}</td></tr>`; }).join("")}
           </tbody>
         </table>
       </div>
     </div>
     <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
       <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
-      <button onclick="cetakNota(${i})" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">Cetak Nota Mutasi</button>
+      <button onclick="cetakNota(${i})" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-100">Cetak Nota Mutasi</button>
+      ${kunci ? "" : `<button onclick="selesaikanMutasi(${i})" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Selesai &amp; Pindahkan Stok</button>`}
     </div>`);
+}
+
+function hitungMutasi(i) {
+  const m = mutasi[i];
+  let n = 0, q = 0, t = 0;
+  $$(".mq").forEach(inp => {
+    const k = +inp.dataset.k, v = Math.max(0, +inp.value || 0);
+    const h = prodOf(m.items[k].produk).harga;
+    const sel = document.querySelector(`[data-tot="${k}"]`);
+    if (sel) sel.textContent = rp(v * h);
+    if (v > 0) n++;
+    q += v; t += v * h;
+  });
+  $("#mtItem").textContent = n; $("#mtQty").textContent = q; $("#mtNilai").textContent = rp(t);
+}
+
+function selesaikanMutasi(i) {
+  const m = mutasi[i];
+  if (m.status === "Selesai") return;
+  const baru = [];
+  $$(".mq").forEach(inp => {
+    const k = +inp.dataset.k, v = Math.max(0, +inp.value || 0);
+    if (v > 0) baru.push({ ...m.items[k], qty: v });
+  });
+  if (!baru.length) return toast("Isi minimal satu qty sebelum menyelesaikan mutasi.");
+
+  const kurang = baru.filter(it => stokDi(m.asal, it.produk) < it.qty);
+  const lanjut = () => {
+    baru.forEach(it => { geserStok(m.asal, it.produk, -it.qty); geserStok(m.tujuan, it.produk, it.qty); });
+    m.items = baru; m.status = "Selesai"; m.tglSelesai = today;
+    closeModal(); renderMutasi();
+    toast(`Mutasi ${m.kode} selesai — stok berpindah ke ${m.tujuan}.`);
+  };
+
+  if (kurang.length) {
+    openModal(`
+      <div class="px-6 py-4 border-b border-slate-200"><h2 class="font-semibold">Stok asal tidak mencukupi</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Qty yang dikirim melebihi stok tercatat di ${m.asal}.</p></div>
+      <div class="px-6 py-4">
+        <div class="border border-slate-200 rounded-lg overflow-hidden mb-3">
+          <table class="w-full text-sm"><thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+            <th class="text-left font-medium px-4 py-2">Produk</th>
+            <th class="text-right font-medium px-3 py-2 w-24">Stok Asal</th>
+            <th class="text-right font-medium px-4 py-2 w-24">Qty Kirim</th>
+          </tr></thead><tbody class="divide-y divide-slate-100">
+          ${kurang.map(it => `<tr><td class="px-4 py-2.5">${it.produk}</td>
+            <td class="px-3 py-2.5 text-right text-red-600 font-medium">${stokDi(m.asal, it.produk)}</td>
+            <td class="px-4 py-2.5 text-right">${it.qty}</td></tr>`).join("")}
+          </tbody></table>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">Bila tetap dilanjutkan, stok gudang asal akan tercatat minus. Selisih ini nantinya dibetulkan melalui Stock Opname.</p>
+      </div>
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+        <button onclick="lihatDetail(${i})" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Kembali &amp; Perbaiki</button>
+        <button onclick="_lanjutMutasi()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium">Tetap Lanjutkan</button>
+      </div>`);
+    window._lanjutMutasi = lanjut;
+    return;
+  }
+  lanjut();
 }
 
 function cetakNota(i) {
@@ -1082,14 +1386,14 @@ function cetakNota(i) {
     <div id="notaArea" class="p-8">
       <div class="flex justify-between items-start pb-4 border-b-2 border-slate-800">
         <div><div class="text-lg font-bold tracking-tight">KALIKA BAKERY</div>
-        <div class="text-xs text-slate-500 mt-0.5">Gudang Pusat — Jl. Sukajadi No. 21, Bandung</div></div>
+        <div class="text-xs text-slate-500 mt-0.5">Jl. Sukajadi No. 21, Bandung</div></div>
         <div class="text-right"><div class="text-base font-bold">NOTA MUTASI</div>
         <div class="text-xs text-slate-500">Mutasi Antar Toko</div></div>
       </div>
       <div class="grid grid-cols-2 gap-x-8 gap-y-2 py-4 text-sm border-b border-slate-200">
         <div class="flex"><span class="w-28 text-slate-500">Kirim ke</span><span class="font-semibold">: ${m.tujuan}</span></div>
         <div class="flex"><span class="w-28 text-slate-500">No. Nota</span><span class="font-semibold">: ${m.kode}</span></div>
-        <div class="flex"><span class="w-28 text-slate-500">Dari Gudang</span><span>: ${m.asal} Bandung</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Dari Gudang</span><span>: ${m.asal}</span></div>
         <div class="flex"><span class="w-28 text-slate-500">Tanggal</span><span>: ${tglID(m.tgl)}</span></div>
         <div class="flex"><span class="w-28 text-slate-500">Divisi</span><span>: ${m.divisi}</span></div>
         <div class="flex"><span class="w-28 text-slate-500">Sesi Produksi</span><span>: ${m.sesi || "-"}</span></div>
@@ -1121,8 +1425,13 @@ function cetakNota(i) {
 
 function previewListProduksi() {
   const div = $("#dDivisi").value;
-  const { map, list: nama } = produkSesi(div);
-  if (!nama.length) return toast("Tidak ada produk untuk dicetak pada filter ini.");
+  const { map, list: namaRaw } = produkSesi(div);
+  if (!namaRaw.length) return toast("Tidak ada produk untuk dicetak pada filter ini.");
+  // urut per kategori agar produk sejenis berdekatan (kategori tidak ditampilkan)
+  const nama = namaRaw.slice().sort((a, b) => {
+    const ka = prodOf(a).kategori || "", kb = prodOf(b).kategori || "";
+    return ka === kb ? a.localeCompare(b) : ka.localeCompare(kb);
+  });
 
   const tambahan = curSesi.jenis === "Tambahan";
   const totalAll = nama.reduce((a, n) => a + Object.values(map[n] || {}).reduce((x, y) => x + y, 0), 0);
@@ -1134,14 +1443,14 @@ function previewListProduksi() {
          <th class="text-left font-semibold py-2">Nama Produk</th>
          <th class="text-left font-semibold py-2 w-40">Divisi</th>
          <th class="text-right font-semibold py-2 w-28">Qty Produksi</th>
+           <th class="text-center font-semibold py-2 w-28 border-l border-slate-300">Hasil Aktual<div class="text-[10px] font-normal text-slate-400">(diisi tim dapur)</div></th>
        </tr>`
     : `<tr class="border-b border-slate-300 text-xs text-slate-600">
          <th rowspan="2" class="text-left font-semibold py-2 w-8 align-bottom">No</th>
          <th rowspan="2" class="text-left font-semibold py-2 align-bottom">Nama Produk</th>
          <th colspan="${CABANG.length}" class="text-center font-semibold py-1 border-b border-slate-200">Cabang Peminta</th>
-         <th rowspan="2" class="text-right font-semibold py-2 w-16 align-bottom">Total</th>
-         <th rowspan="2" class="text-right font-semibold py-2 w-20 align-bottom">Hasil</th>
-         <th rowspan="2" class="text-right font-semibold py-2 w-16 align-bottom">Selisih</th>
+         <th rowspan="2" class="text-right font-semibold py-2 w-20 align-bottom">Total Produksi</th>
+           <th rowspan="2" class="text-center font-semibold py-2 w-28 align-bottom border-l border-slate-300">Hasil Aktual<div class="text-[10px] font-normal text-slate-400">(diisi tim dapur)</div></th>
        </tr>
        <tr class="border-b border-slate-300 text-[11px] text-slate-500">
          ${CABANG.map(c => `<th class="text-center font-medium py-1 w-12">${c.kode}</th>`).join("")}
@@ -1149,30 +1458,27 @@ function previewListProduksi() {
 
   const rows = nama.map((n, k) => {
     const row = map[n] || {}, tot = Object.values(row).reduce((a, b) => a + b, 0);
-    const hp = curSesi.hasil[n] ?? tot, sel = hp - tot;
+    const hp = curSesi.hasil[n] ?? tot;
     if (tambahan) return `<tr class="border-b border-slate-100">
       <td class="py-2 text-slate-500">${k + 1}</td>
       <td class="py-2">${n}</td>
       <td class="py-2 text-slate-500">${prodOf(n).divisi}</td>
-      <td class="py-2 text-right font-medium">${hp}</td></tr>`;
+      <td class="py-2 text-right font-medium">${hp}</td><td class="py-2 border-l border-slate-200"></td></tr>`;
     return `<tr class="border-b border-slate-100">
       <td class="py-2 text-slate-500">${k + 1}</td>
-      <td class="py-2">${n}${isManual(n) ? ` <span class="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-600">Tambahan</span>` : ""}${div ? "" : `<div class="text-xs text-slate-400">${prodOf(n).divisi}</div>`}</td>
+      <td class="py-2">${n}${isManual(n) ? ` <span class="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-600">Tambahan</span>` : ""}</td>
       ${CABANG.map(c => `<td class="py-2 text-center ${row[c.nama] ? "" : "text-slate-300"}">${row[c.nama] || "–"}</td>`).join("")}
       <td class="py-2 text-right font-medium">${tot}</td>
-      <td class="py-2 text-right">${hp}</td>
-      <td class="py-2 text-right ${sel === 0 ? "text-slate-400" : sel > 0 ? "text-emerald-600" : "text-red-600"}">${sel > 0 ? "+" + sel : sel}</td>
+      <td class="py-2 border-l border-slate-200"></td>
     </tr>`;
   }).join("");
 
   const foot = tambahan
     ? `<tr class="border-t-2 border-slate-800 font-semibold">
-         <td colspan="3" class="py-2.5">TOTAL</td><td class="py-2.5 text-right">${totalHasil}</td></tr>`
+         <td colspan="3" class="py-2.5">TOTAL</td><td class="py-2.5 text-right">${totalHasil}</td><td class="py-2.5 border-l border-slate-400"></td></tr>`
     : `<tr class="border-t-2 border-slate-800 font-semibold">
          <td colspan="${2 + CABANG.length}" class="py-2.5">TOTAL</td>
-         <td class="py-2.5 text-right">${totalAll}</td>
-         <td class="py-2.5 text-right">${totalHasil}</td>
-         <td class="py-2.5 text-right">${totalHasil - totalAll > 0 ? "+" : ""}${totalHasil - totalAll}</td></tr>`;
+         <td class="py-2.5 text-right">${totalAll}</td><td class="py-2.5 border-l border-slate-400"></td></tr>`;
 
   openModal(`
     <div class="px-6 py-3 border-b border-slate-200 flex justify-end gap-2 no-print">
@@ -1182,8 +1488,8 @@ function previewListProduksi() {
     <div id="listArea" class="p-8">
       <div class="flex justify-between items-start pb-4 border-b-2 border-slate-800">
         <div><div class="text-lg font-bold tracking-tight">KALIKA BAKERY</div>
-        <div class="text-xs text-slate-500 mt-0.5">Gudang Pusat — Jl. Sukajadi No. 21, Bandung</div></div>
-        <div class="text-right"><div class="text-base font-bold">${tambahan ? "LIST PRODUKSI TAMBAHAN" : "LIST PRODUKSI"}</div>
+        <div class="text-xs text-slate-500 mt-0.5">Jl. Sukajadi No. 21, Bandung</div></div>
+        <div class="text-right"><div class="text-base font-bold">${tambahan ? "RENCANA PRODUKSI TAMBAHAN" : "RENCANA PRODUKSI"}</div>
         <div class="text-xs text-slate-500">${tambahan ? "Tanpa Permintaan Cabang" : "Rekap Permintaan Cabang"}</div></div>
       </div>
       <div class="grid grid-cols-2 gap-x-8 gap-y-2 py-4 text-sm border-b border-slate-200">
@@ -1200,7 +1506,7 @@ function previewListProduksi() {
       </table>
       <div class="grid grid-cols-2 gap-8 mt-10 text-sm text-center">
         <div><div class="text-slate-500 mb-16">Dibuat oleh,</div><div class="border-t border-slate-400 pt-1.5">${div || curSesi.divisiManual || "Tim Produksi"}</div></div>
-        <div><div class="text-slate-500 mb-16">Diketahui,</div><div class="border-t border-slate-400 pt-1.5">Kepala Gudang Pusat</div></div>
+        <div><div class="text-slate-500 mb-16">Diketahui,</div><div class="border-t border-slate-400 pt-1.5">Kepala Produksi</div></div>
       </div>
       <p class="text-[11px] text-slate-400 mt-8 text-center">Dokumen ini dicetak dari Sistem Manajemen Toko Kalika &middot; ${tglID(today)}</p>
     </div>`);
@@ -1216,9 +1522,333 @@ function printListArea() { printArea("listArea"); }
 
 function printNota() { printArea("notaArea"); }
 
+
+// ================= TAB 4 — STOCK OPNAME =================
+let opSeq = 0;
+const kOP = () => "SO-" + String(++opSeq).padStart(4, "0");
+let opname = [], curOp = null;
+
+function initF4() {
+  isiPeriode("f4Periode");
+  $("#f4Gudang").innerHTML = `<option value="">Semua Gudang</option>` + GUDANG.map(g => `<option>${g.nama}</option>`).join("");
+}
+function resetF4() { $("#f4Periode").value = "all"; $("#f4Gudang").value = ""; $("#f4Box").setAttribute("x-hide", ""); renderOpname(); }
+function backToOpname() { curOp = null; $("#opnameDetail").setAttribute("x-hide", ""); $("#opnameList").removeAttribute("x-hide"); renderOpname(); }
+
+const nilaiSelisih = o => o.items.reduce((a, it) => a + ((it.aktual == null ? 0 : it.aktual - it.sistem) * prodOf(it.produk).harga), 0);
+const jmlTerisi = o => o.items.filter(it => it.aktual != null).length;
+
+function renderOpname() {
+  const r = $("#f4Periode") ? rentang("f4Periode", "f4Dari", "f4Sampai") : null;
+  const gF = $("#f4Gudang") ? $("#f4Gudang").value : "";
+  const view = opname.map((o, i) => ({ o, i })).filter(({ o }) => inRange(o.tgl, r) && (!gF || o.gudang === gF));
+  const card = $("#opnameCard"), empty = $("#opnameEmpty");
+
+  if (!view.length) {
+    card.setAttribute("x-hide", ""); empty.removeAttribute("x-hide");
+    empty.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 px-6 py-14 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 grid place-items-center mx-auto mb-4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" class="w-7 h-7">
+          <path d="M9 4h6v3H9zM5 7h14v13H5z"/><path d="M9 12h6M9 16h4" stroke-linecap="round"/></svg>
+      </div>
+      <h3 class="font-semibold text-slate-800">${opname.length ? "Tidak ada opname pada filter ini" : "Belum ada data stock opname"}</h3>
+      <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+        ${opname.length ? "Coba ubah periode atau gudang pada filter di atas." : "Tekan <b class=\"text-slate-700\">Tambah Data</b> untuk memulai pencocokan stok fisik dengan stok tercatat di sistem."}
+      </p></div>`;
+    return;
+  }
+  card.removeAttribute("x-hide"); empty.setAttribute("x-hide", "");
+  $("#tbOpname").innerHTML = view.map(({ o, i }) => {
+    const n = nilaiSelisih(o), terisi = jmlTerisi(o);
+    return `<tr class="hover:bg-slate-50">
+      <td class="px-5 py-3 font-medium">${o.kode}</td>
+      <td class="px-3 py-3 text-slate-600">${tglS(o.tgl)}</td>
+      <td class="px-3 py-3">${o.gudang}</td>
+      <td class="px-3 py-3 text-slate-600 text-xs">${o.divisi || "Semua divisi"}</td>
+      <td class="px-3 py-3 text-right">${terisi} <span class="text-slate-400">/ ${o.items.length}</span></td>
+      <td class="px-3 py-3 text-right ${n === 0 ? "text-slate-400" : n > 0 ? "text-emerald-600" : "text-red-600"}">${n > 0 ? "+" : ""}${rp(n)}</td>
+      <td class="px-3 py-3 text-center">${badge(o.status)}</td>
+      <td class="px-5 py-3 text-right"><button onclick="openOp(${i})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium hover:bg-slate-50">Lihat Detail</button></td></tr>`;
+  }).join("");
+}
+
+// ---------- form tambah ----------
+function openOpnameForm() {
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div><h2 class="font-semibold">Tambah Stock Opname</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Pilih gudang terlebih dahulu, lalu divisi. Seluruh produk akan tampil otomatis, diurutkan per kategori.</p></div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+    <div class="px-6 py-4 space-y-4">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Gudang <span class="text-red-500">*</span></label>
+          <select id="oGudang" onchange="previewOp()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            ${GUDANG.map(g => `<option value="${g.nama}">${g.nama} &mdash; ${g.jenis}</option>`).join("")}
+          </select></div>
+        <div><label class="block text-xs font-medium text-slate-600 mb-1.5">Divisi</label>
+          <select id="oDivisi" onchange="previewOp()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">Semua Divisi</option>${DIVISI.map(d => `<option>${d}</option>`).join("")}
+          </select></div>
+      </div>
+      <div id="oPreview" class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm"></div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+      <button onclick="buatOpname()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">Mulai Hitung</button>
+    </div>`);
+  previewOp();
+}
+
+function itemOpname(gudang, divisi) {
+  return PRODUK
+    .filter(p => (!divisi || p.divisi === divisi) && stokDi(gudang, p.nama) !== 0)
+    .sort((a, b) => a.kategori.localeCompare(b.kategori) || a.nama.localeCompare(b.nama))
+    .map(p => ({ produk: p.nama, kategori: p.kategori, divisi: p.divisi, sistem: stokDi(gudang, p.nama), aktual: null }));
+}
+
+function previewOp() {
+  const g = $("#oGudang").value, d = $("#oDivisi").value;
+  const it = itemOpname(g, d);
+  const kat = [...new Set(it.map(x => x.kategori))];
+  $("#oPreview").innerHTML = it.length
+    ? `<div class="flex items-baseline justify-between mb-1"><span class="font-medium">${it.length} produk</span>
+         <span class="text-xs text-slate-500">${kat.length} kategori</span></div>
+       <p class="text-xs text-slate-500 leading-relaxed">Produk yang tampil adalah yang memiliki catatan stok di <b>${g}</b>. Produk dengan stok nol tidak ditampilkan, namun dapat ditambahkan manual saat penghitungan.</p>`
+    : `<p class="text-xs text-slate-500">Belum ada produk bercatatan stok pada gudang dan divisi ini.</p>`;
+}
+
+function buatOpname() {
+  const g = $("#oGudang").value, d = $("#oDivisi").value;
+  const items = itemOpname(g, d);
+  if (!items.length) return toast("Tidak ada produk untuk dihitung pada gudang ini.");
+  const o = { kode: kOP(), tgl: today, gudang: g, divisi: d, status: "Cek", items };
+  opname.unshift(o);
+  closeModal(); openOp(0);
+  toast(`${o.kode} dibuat — ${items.length} produk siap dihitung.`);
+}
+
+// ---------- detail ----------
+function openOp(i) {
+  curOp = i;
+  $("#opnameList").setAttribute("x-hide", "");
+  $("#opnameDetail").removeAttribute("x-hide");
+  renderOpDetail();
+}
+
+function renderOpDetail() {
+  const o = opname[curOp], kunci = o.status === "Selesai";
+  const kat = [...new Set(o.items.map(x => x.kategori))];
+  let baris = "";
+  kat.forEach(k => {
+    baris += `<tr class="bg-slate-50"><td colspan="6" class="px-5 py-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${k}</td></tr>`;
+    o.items.map((it, idx) => ({ it, idx })).filter(x => x.it.kategori === k).forEach(({ it, idx }) => {
+      const sel = it.aktual == null ? null : it.aktual - it.sistem;
+      baris += `<tr class="hover:bg-slate-50">
+        <td class="px-5 py-2.5 font-medium">${it.produk}<div class="text-[11px] text-slate-400">${it.divisi}</div></td>
+        <td class="px-3 py-2.5 text-right ${it.sistem < 0 ? "text-red-600 font-medium" : "text-slate-600"}">${it.sistem}</td>
+        <td class="px-3 py-2.5">${kunci
+          ? `<div class="text-right font-medium">${it.aktual ?? "&mdash;"}</div>`
+          : `<input type="number" min="0" value="${it.aktual ?? ""}" placeholder="&mdash;" data-i="${idx}" oninput="isiAktual(${idx}, this.value)"
+               class="oa w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right">`}</td>
+        <td class="px-3 py-2.5 text-right ${sel == null ? "text-slate-300" : sel === 0 ? "text-slate-400" : sel > 0 ? "text-emerald-600 font-medium" : "text-red-600 font-medium"}" data-sel="${idx}">${sel == null ? "&mdash;" : (sel > 0 ? "+" + sel : sel)}</td>
+        <td class="px-3 py-2.5 text-right text-slate-500">${rp(prodOf(it.produk).harga)}</td>
+        <td class="px-5 py-2.5 text-right ${sel ? (sel > 0 ? "text-emerald-600" : "text-red-600") : "text-slate-300"}" data-rp="${idx}">${sel ? (sel > 0 ? "+" : "") + rp(sel * prodOf(it.produk).harga) : "&mdash;"}</td>
+      </tr>`;
+    });
+  });
+
+  const nilai = nilaiSelisih(o), terisi = jmlTerisi(o), berselisih = o.items.filter(it => it.aktual != null && it.aktual !== it.sistem).length;
+
+  $("#opnameDetail").innerHTML = `
+    <button onclick="backToOpname()" class="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1.5 mb-3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Kembali ke daftar opname</button>
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div class="flex items-center gap-2.5"><h2 class="text-lg font-semibold">${o.kode}</h2>${badge(o.status)}</div>
+          <p class="text-sm text-slate-500 mt-0.5">${o.gudang} &middot; ${o.divisi || "Semua divisi"} &middot; ${tglID(o.tgl)}</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="cetakOpname(false)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-50">Cetak Semua</button>
+          <button onclick="cetakOpname(true)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium hover:bg-slate-50">Cetak Selisih Saja</button>
+          ${kunci ? "" : `<button onclick="selesaikanOpname()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Selesai &amp; Sesuaikan Stok</button>`}
+        </div>
+      </div>
+
+      <div class="px-6 py-4 grid sm:grid-cols-4 gap-4 border-b border-slate-200 bg-slate-50">
+        <div><div class="text-xs text-slate-500">Produk dihitung</div><div class="font-semibold mt-1" id="opTerisi">${terisi} / ${o.items.length}</div></div>
+        <div><div class="text-xs text-slate-500">Item berselisih</div><div class="font-semibold mt-1" id="opBeda">${berselisih}</div></div>
+        <div><div class="text-xs text-slate-500">Status</div><div class="font-semibold mt-1">${o.status}</div></div>
+        <div><div class="text-xs text-slate-500">Nilai selisih</div><div class="font-semibold mt-1 ${nilai === 0 ? "" : nilai > 0 ? "text-emerald-600" : "text-red-600"}" id="opNilai">${nilai > 0 ? "+" : ""}${rp(nilai)}</div></div>
+      </div>
+
+      ${kunci
+        ? `<div class="mx-6 mt-4 flex items-start gap-2.5 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3">
+             <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" class="w-4 h-4 mt-0.5 shrink-0"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             <p class="text-xs text-emerald-800 leading-relaxed">Penyesuaian sudah dijalankan. Stok di <b>${o.gudang}</b> kini mengikuti angka stok aktual di bawah, dan tidak dapat diubah lagi.</p></div>`
+        : `<div class="mx-6 mt-4 flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+             <svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" class="w-4 h-4 mt-0.5 shrink-0"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg>
+             <p class="text-xs text-amber-800 leading-relaxed">Isi <b>Stok Aktual</b> dengan jumlah fisik yang benar-benar ada di gudang, bukan nilai selisihnya. Selisih dihitung sistem secara otomatis. Stok baru berubah setelah tombol <b>Selesai</b> ditekan.</p></div>`}
+
+      <div class="p-6 pt-4">
+        <div class="border border-slate-200 rounded-lg overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200"><tr>
+              <th class="text-left font-medium px-5 py-2.5">Produk</th>
+              <th class="text-right font-medium px-3 py-2.5 w-24">Stok Sistem</th>
+              <th class="text-center font-medium px-3 py-2.5 w-28">Stok Aktual</th>
+              <th class="text-right font-medium px-3 py-2.5 w-20">Selisih</th>
+              <th class="text-right font-medium px-3 py-2.5 w-28">Harga</th>
+              <th class="text-right font-medium px-5 py-2.5 w-36">Nilai Selisih</th>
+            </tr></thead>
+            <tbody class="divide-y divide-slate-100">${baris}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+function isiAktual(idx, v) {
+  const o = opname[curOp], it = o.items[idx];
+  it.aktual = v === "" ? null : Math.max(0, +v || 0);
+  const sel = it.aktual == null ? null : it.aktual - it.sistem;
+  const h = prodOf(it.produk).harga;
+  const cS = document.querySelector(`[data-sel="${idx}"]`), cR = document.querySelector(`[data-rp="${idx}"]`);
+  if (cS) {
+    cS.textContent = sel == null ? "—" : (sel > 0 ? "+" + sel : sel);
+    cS.className = `px-3 py-2.5 text-right ${sel == null ? "text-slate-300" : sel === 0 ? "text-slate-400" : sel > 0 ? "text-emerald-600 font-medium" : "text-red-600 font-medium"}`;
+  }
+  if (cR) {
+    cR.textContent = sel ? (sel > 0 ? "+" : "") + rp(sel * h) : "—";
+    cR.className = `px-5 py-2.5 text-right ${sel ? (sel > 0 ? "text-emerald-600" : "text-red-600") : "text-slate-300"}`;
+  }
+  const nilai = nilaiSelisih(o);
+  $("#opTerisi").textContent = `${jmlTerisi(o)} / ${o.items.length}`;
+  $("#opBeda").textContent = o.items.filter(x => x.aktual != null && x.aktual !== x.sistem).length;
+  const n = $("#opNilai");
+  n.textContent = (nilai > 0 ? "+" : "") + rp(nilai);
+  n.className = `font-semibold mt-1 ${nilai === 0 ? "" : nilai > 0 ? "text-emerald-600" : "text-red-600"}`;
+}
+
+function selesaikanOpname() {
+  const o = opname[curOp];
+  const belum = o.items.filter(it => it.aktual == null).length;
+  const beda = o.items.filter(it => it.aktual != null && it.aktual !== it.sistem);
+  const nilai = nilaiSelisih(o);
+
+  const jalan = () => {
+    o.items.forEach(it => { if (it.aktual != null) geserStok(o.gudang, it.produk, it.aktual - it.sistem); });
+    o.status = "Selesai"; o.tglSelesai = today;
+    closeModal(); renderOpDetail();
+    toast(`${o.kode} selesai — stok ${o.gudang} disesuaikan.`);
+  };
+
+  openModal(`
+    <div class="px-6 py-4 border-b border-slate-200">
+      <h2 class="font-semibold">Selesaikan ${o.kode}?</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Stok di ${o.gudang} akan disesuaikan mengikuti hasil penghitungan.</p>
+    </div>
+    <div class="px-6 py-4">
+      ${belum ? `<div class="mb-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 text-xs text-amber-800">
+        <b>${belum} produk</b> belum diisi stok aktualnya dan akan dilewati &mdash; stoknya tidak berubah.</div>` : ""}
+      ${beda.length ? `<div class="border border-slate-200 rounded-lg overflow-hidden mb-3">
+        <table class="w-full text-sm"><thead class="bg-slate-50 text-slate-600 text-xs"><tr>
+          <th class="text-left font-medium px-4 py-2">Produk</th>
+          <th class="text-right font-medium px-3 py-2 w-20">Sistem</th>
+          <th class="text-right font-medium px-3 py-2 w-20">Aktual</th>
+          <th class="text-right font-medium px-4 py-2 w-24">Selisih</th>
+        </tr></thead><tbody class="divide-y divide-slate-100">
+        ${beda.map(it => { const d = it.aktual - it.sistem; return `<tr>
+          <td class="px-4 py-2">${it.produk}</td>
+          <td class="px-3 py-2 text-right text-slate-500">${it.sistem}</td>
+          <td class="px-3 py-2 text-right font-medium">${it.aktual}</td>
+          <td class="px-4 py-2 text-right ${d > 0 ? "text-emerald-600" : "text-red-600"} font-medium">${d > 0 ? "+" + d : d}</td></tr>`; }).join("")}
+        </tbody></table></div>`
+        : `<p class="text-sm text-slate-500 mb-3">Tidak ada selisih. Seluruh stok fisik cocok dengan catatan sistem.</p>`}
+      <div class="flex items-baseline justify-between border-t border-slate-200 pt-3">
+        <span class="text-sm text-slate-600">Total nilai penyesuaian</span>
+        <span class="text-lg font-semibold ${nilai === 0 ? "" : nilai > 0 ? "text-emerald-600" : "text-red-600"}">${nilai > 0 ? "+" : ""}${rp(nilai)}</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">Nilai bertanda minus berarti kerugian stok dan akan tercatat sebagai biaya pada laporan keuangan.</p>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm">Batal</button>
+      <button onclick="_jalanOpname()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Ya, Sesuaikan Stok</button>
+    </div>`);
+  window._jalanOpname = jalan;
+}
+
+function cetakOpname(hanyaSelisih) {
+  const o = opname[curOp];
+  const pakai = hanyaSelisih ? o.items.filter(it => it.aktual != null && it.aktual !== it.sistem) : o.items;
+  if (!pakai.length) return toast(hanyaSelisih ? "Belum ada item berselisih untuk dicetak." : "Tidak ada item untuk dicetak.");
+  const kat = [...new Set(pakai.map(x => x.kategori))];
+  const nilai = pakai.reduce((a, it) => a + ((it.aktual == null ? 0 : it.aktual - it.sistem) * prodOf(it.produk).harga), 0);
+
+  let baris = "", no = 0;
+  kat.forEach(k => {
+    baris += `<tr><td colspan="6" class="pt-3 pb-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${k}</td></tr>`;
+    pakai.filter(x => x.kategori === k).forEach(it => {
+      const sel = it.aktual == null ? null : it.aktual - it.sistem;
+      baris += `<tr class="border-b border-slate-100">
+        <td class="py-2 text-slate-500">${++no}</td>
+        <td class="py-2">${it.produk}</td>
+        <td class="py-2 text-right">${it.sistem}</td>
+        <td class="py-2 text-right">${it.aktual ?? "…………"}</td>
+        <td class="py-2 text-right">${sel == null ? "" : (sel > 0 ? "+" + sel : sel)}</td>
+        <td class="py-2 text-right">${sel ? (sel > 0 ? "+" : "") + rp(sel * prodOf(it.produk).harga) : ""}</td></tr>`;
+    });
+  });
+
+  openModal(`
+    <div class="px-6 py-3 border-b border-slate-200 flex justify-end gap-2 no-print">
+      <button onclick="printOpArea()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-medium">Cetak</button>
+      <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">Tutup</button>
+    </div>
+    <div id="opArea" class="p-8">
+      <div class="flex justify-between items-start pb-4 border-b-2 border-slate-800">
+        <div><div class="text-lg font-bold tracking-tight">KALIKA BAKERY</div>
+        <div class="text-xs text-slate-500 mt-0.5">Jl. Sukajadi No. 21, Bandung</div></div>
+        <div class="text-right"><div class="text-base font-bold">${hanyaSelisih ? "LAPORAN SELISIH STOK" : "LEMBAR STOCK OPNAME"}</div>
+        <div class="text-xs text-slate-500">${o.kode}</div></div>
+      </div>
+      <div class="grid grid-cols-2 gap-x-8 gap-y-2 py-4 text-sm border-b border-slate-200">
+        <div class="flex"><span class="w-28 text-slate-500">Gudang</span><span class="font-semibold">: ${o.gudang}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Tanggal</span><span class="font-semibold">: ${tglID(o.tgl)}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Divisi</span><span>: ${o.divisi || "Semua divisi"}</span></div>
+        <div class="flex"><span class="w-28 text-slate-500">Status</span><span>: ${o.status}</span></div>
+      </div>
+      <table class="w-full text-sm mt-2">
+        <thead><tr class="border-b border-slate-300 text-xs text-slate-600">
+          <th class="text-left font-semibold py-2 w-8">No</th>
+          <th class="text-left font-semibold py-2">Nama Produk</th>
+          <th class="text-right font-semibold py-2 w-24">Stok Sistem</th>
+          <th class="text-right font-semibold py-2 w-24">Stok Aktual</th>
+          <th class="text-right font-semibold py-2 w-20">Selisih</th>
+          <th class="text-right font-semibold py-2 w-32">Nilai Selisih</th>
+        </tr></thead>
+        <tbody>${baris}</tbody>
+        <tfoot><tr class="border-t-2 border-slate-800 font-semibold">
+          <td colspan="5" class="py-2.5">TOTAL NILAI SELISIH</td>
+          <td class="py-2.5 text-right">${nilai > 0 ? "+" : ""}${rp(nilai)}</td></tr></tfoot>
+      </table>
+      ${hanyaSelisih ? "" : `<p class="text-xs text-slate-500 mt-3">Kolom Stok Aktual diisi dengan jumlah fisik yang benar-benar ada di gudang.</p>`}
+      <div class="grid grid-cols-3 gap-8 mt-10 text-sm text-center">
+        <div><div class="text-slate-500 mb-16">Dihitung oleh,</div><div class="border-t border-slate-400 pt-1.5">Petugas Gudang</div></div>
+        <div><div class="text-slate-500 mb-16">Diperiksa,</div><div class="border-t border-slate-400 pt-1.5">Supervisor</div></div>
+        <div><div class="text-slate-500 mb-16">Disetujui,</div><div class="border-t border-slate-400 pt-1.5">Pemilik / Manajer</div></div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-8 text-center">Dokumen ini dicetak dari Sistem Manajemen Toko Kalika &middot; ${tglID(today)}</p>
+    </div>`);
+}
+function printOpArea() { printArea("opArea"); }
+
 // ================= INIT =================
 $("#today").textContent = tglID(today);
-initF1(); initF2(); initF3(); setTab(1);
+initF1(); initF2(); initF3(); initF4(); setTab(1);
 </script>
 </body>
 </html>
